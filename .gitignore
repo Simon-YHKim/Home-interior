@@ -1,0 +1,14 @@
+# 공개하지 않는 것: 영상 장면, 자막, 분석 자료, 개인 자료
+shots/
+captions/
+batch/
+*.vtt
+*.srt
+*.sqlite
+*.csv
+*.zip
+.env
+.env.*
+__pycache__/
+.DS_Store
+Thumbs.db
