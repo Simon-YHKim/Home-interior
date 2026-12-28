@@ -1,6 +1,6 @@
 (()=>{
  'use strict';
- const {el,link,norm,keep}=IW;
+ const {el,link,norm,keep,save:saveFile}=IW;
  const root=document.getElementById('tool');
  if(!root||!root.querySelector('#br-filter'))return;
  const get=id=>document.getElementById('br-'+id);
@@ -39,12 +39,17 @@
     const addr=row.querySelector('span').textContent;
     const info=Object.fromEntries(all('dd',row).map(dd=>[dd.previousElementSibling.textContent,dd.textContent]));
     const address=mapAddress(addr);
-    if(address)link(row,'지도에서 보기','https://map.naver.com/p/search/'+encodeURIComponent(address));
+    const route=address&&'https://map.naver.com/p/search/'+encodeURIComponent(address);
+    if(route)link(row,'지도에서 보기',route);
     const save=button(row,'가 볼 곳에 담기',()=>toggle(id));
     save.setAttribute('aria-label',name+' 가 볼 곳에 담기');
     const p={id,key,row,group,region,city,name,addr,info,save,
      text:words+'|'+norm([branch,group,addr].join('|')),
-     free:norm(info.예약)==='예약없이',parking:row.hasAttribute('data-p')};
+     free:norm(info.예약)==='예약없이',parking:row.hasAttribute('data-p'),map:route,rough:row.dataset.g?.endsWith('~')};
+    if(row.dataset.g){
+     [p.lon,p.lat]=row.dataset.g.replace('~','').split(',').map(Number);
+     p.x=(p.lon-124.5)*897.15;p.y=(38.7-p.lat)*1113.2
+    }
     places.push(p);if(!catalog.has(id))catalog.set(id,p);
     return p
    });
@@ -99,6 +104,16 @@
    if(active===name&&!b.disabled)b.focus({preventScroll:true})
   })
  }
+ // 핀 지도는 지금 고른 조건에 맞는 전시장만 보여 준다. 지역을 고르면 그 지역으로 옮긴다.
+ let shownArea='',visible=[];
+ function drawPins(matches){
+  const seen=new Set();
+  visible=matches.filter(p=>(!area||p.region===area)&&(!district||p.city===district)&&!seen.has(p.id)&&seen.add(p.id));
+  const now=area+'|'+district,move=now===shownArea?'':area?'fit':'all';
+  shownArea=now;pinmap.show(visible,move);
+  get('kml').textContent=`지금 고른 ${visible.length}곳 지도 파일 받기`;
+  get('kml').disabled=!visible.length
+ }
  function drawMap(matches){
   const counts=countBy(matches,'region');
   const names=provinces.concat([...counts.keys()].filter(k=>!provinces.includes(k)));
@@ -140,7 +155,7 @@
    c.more.hidden=!!area||!!q||c.expanded||n<=8;
    if(!c.more.hidden)c.more.textContent=`나머지 ${n-8}곳 보기`
   }
-  drawMap(matches);
+  drawMap(matches);drawPins(matches);
   const shopCount=shopNames.size,placeCount=placeIds.size;
   const chosen=[cat&&chips.find(b=>b.dataset.cat===cat).textContent,area,district,
    q&&'검색어 '+query.value.trim(),free.checked&&'예약 없이',park.checked&&'주차할 수 있는 곳'].filter(Boolean);
@@ -180,7 +195,7 @@
  // 저장에 실패한 변경은 화면에 남기고, 다음 저장 때 최신 기록에 다시 적용한다.
  const storageKey='iw-visit',visit=get('visit'),route=get('route'),back=get('back');
  const warn=get('warn'),msg=get('msg'),copy=get('copy'),text=get('text');
- let list=[],pending=[],undo=null;
+ let list=[],pending=[],recent=[],undo=null;
  const unavailable='가 볼 곳을 저장하지 못했습니다. 이 창에서는 계속 쓸 수 있습니다.';
  function read(){
   let raw;
@@ -219,6 +234,7 @@
    }
   }
   pending.push(op);
+  recent.push({at:Date.now(),put:list.filter(id=>!before.includes(id)),cut:before.filter(id=>!list.includes(id))});recent=recent.slice(-200);
   if(writable){
    if(keep.set(storageKey,JSON.stringify({v:1,list}))){pending=[];warn.textContent=''}
    else warn.textContent=unavailable
@@ -277,7 +293,7 @@
    press(p.save,on);p.save.textContent=on?'가 볼 곳에서 빼기':'가 볼 곳에 담기';
    p.save.setAttribute('aria-label',p.name+' '+p.save.textContent)
   }
-  visit.hidden=!byArea.size;back.hidden=!undo;text.hidden=true;
+  visit.hidden=!byArea.size;back.hidden=!undo;text.hidden=true;pinmap.refresh();
   route.replaceChildren();
   function action(parent,label,key,run,disabled=false){
    const b=button(parent,label,()=>{if(!disabled)run()});
@@ -351,8 +367,27 @@
  addEventListener('afterprint',endPrint);
  addEventListener('storage',e=>{
   if(e.key!==storageKey&&e.key!==null)return;
-  latest();paint();msg.textContent='다른 창에서 바꾼 기록을 확인했습니다.'
+  // 두 창이 같은 순간에 저장하면 나중 것이 앞의 것을 덮는다. 방금 이 창에서 담거나 뺀 것이 되돌아갔으면 그것만 다시 맞춘다.
+  if(latest()&&e.key){
+   const kept=recent.filter(r=>Date.now()-r.at<1500).reduce((ids,r)=>[...ids.filter(id=>!r.cut.includes(id)),...r.put.filter(id=>!ids.includes(id))],list);
+   if(kept.join('|')!==list.join('|')&&keep.set(storageKey,JSON.stringify({v:1,list:kept})))list=kept
+  }
+  paint();msg.textContent='다른 창에서 바꾼 기록을 확인했습니다.'
  });
+
+ function showRow(id){
+  const p=places.find(p=>p.id===id&&!p.row.hidden)||catalog.get(id),c=categories.find(c=>c.key===p.key);
+  if(p.row.closest('.br-list>li').hidden){c.expanded=true;draw()}
+  p.save.focus({preventScroll:true});p.row.scrollIntoView({block:'center'})
+ }
+ const pinmap=IW.pinmap(get('pins'),{jump:showRow,toggle,isSaved:id=>list.includes(id)});
+ const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('')};
+ function giveFile(rows,title){
+  try{saveFile(title.replace(/ /g,'_')+'_'+today()+'.kml',IW.pinfile(rows,title),'application/vnd.google-earth.kml+xml')}
+  catch{msg.textContent='지도 파일을 만들지 못했습니다.'}
+ }
+ get('kml').onclick=()=>giveFile(visible,'전시장');
+ get('kml2').onclick=()=>giveFile(list.map(id=>catalog.get(id)).filter(Boolean),'가 볼 곳');
  get('filter').hidden=get('map').hidden=false;
  draw();layout();latest();paint()
 })();
