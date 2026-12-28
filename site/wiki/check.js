@@ -57,8 +57,8 @@ const clean=x=>{
   ans:f.ans&&whole(f.ans.how)&&HOW[f.ans.how]?{how:f.ans.how,date:isDay(f.ans.date)?f.ans.date:'',word:str(f.ans.word,200),mark:str(f.ans.mark,8),at:str(f.ans.at,10)}:null}));
  o.top=whole(x.top)?x.top:0;
  o.next=Math.max(o.top+1,whole(x.next)?x.next:1,1,...o.fix.map(f=>f.n+1));
- if(Array.isArray(x.paid))o.paid=rows(x.paid,40).map(p=>({name:str(p.name,40),won:cash(p.won)}));
- o.more=rows(x.more,100).map(p=>({name:str(p.name,60),cut:p.cut===true,said:cash(p.said),bill:cash(p.bill)}));
+ if(Array.isArray(x.paid))o.paid=rows(x.paid).map(p=>({name:str(p.name,40),won:cash(p.won)}));
+ o.more=rows(x.more).map(p=>({name:str(p.name,60),cut:p.cut===true,said:cash(p.said),bill:cash(p.bill)}));
  all('.docs input').forEach(b=>{if(x.docs?.[b.value])o.docs[b.value]=1});
  o.later=rows(x.later,100).map(p=>({text:str(p.text,80),done:p.done===true}));
  return o
@@ -202,10 +202,15 @@ id('copy').onclick=async()=>{const t=id('sendText');let ok=false;try{await navig
 id('shut').onclick=()=>id('send').close();
 /* 60곳이 넘으면 아직 안 보낸 곳부터 담는다. */
 const toSend=()=>{const l=my.fix.filter(f=>!f.done);return l.length>MOST?l.sort((a,b)=>(a.sent===mark(a))-(b.sent===mark(b))||a.n-b.n).slice(0,MOST).sort((a,b)=>a.n-b.n):l};
-const listText=()=>{const l=toSend(),url=seal('q',[my.name,my.id,stamp(),short(my.due),l.map(f=>f.c?[f.n,f.c,f.note.trim(),f.photo.trim()]:[f.n,0,f.note.trim(),f.photo.trim(),f.room,f.title])]);
+const listText=l=>{const url=seal('q',[my.name,my.id,stamp(),short(my.due),l.map(f=>f.c?[f.n,f.c,f.note.trim(),f.photo.trim()]:[f.n,0,f.note.trim(),f.photo.trim(),f.room,f.title])]);
  return '안녕하세요. '+(my.name?my.name+' ':'')+'고칠 곳 '+l.length+'곳을 보냅니다.'+(my.due?' '+say(my.due)+'까지 답 부탁드립니다.':'')+'\n\n'+l.map(f=>f.n+'. '+nameOf(f)+(f.note.trim()?': '+f.note.trim():'')+(f.photo.trim()?' (사진: '+f.photo.trim()+')':'')).join('\n')+'\n\n아래 링크에서 항목마다 답을 골라 주세요. 앱이나 로그인은 필요 없습니다. 답을 고른 뒤 만들어지는 메시지를 이 대화방에 보내 주시면 됩니다.\n'+url};
-id('goSend').onclick=()=>{const n=my.fix.filter(f=>!f.done).length,bare=toSend().filter(f=>!f.note.trim()).map(f=>f.n+'번');id('sendName').value=my.name;id('sendDue').value=my.due;my.top=Math.max(my.top,...toSend().map(f=>f.n));write();openSend('고칠 곳 '+Math.min(n,MOST)+'곳 보내기',(n>MOST?'한 번에 '+MOST+'곳까지 보냅니다. 보낸 뒤 이 단추를 다시 누르면 나머지가 나옵니다. ':'')+(bare.length?'어디가 어떤지 적지 않은 곳이 있습니다('+bare.join(', ')+'). 적어 두면 업체가 다시 묻지 않습니다. ':'')+'업체 대화방에 이 메시지를 보낸 뒤, 사진은 ‘3번’처럼 항목 번호와 함께 따로 보내세요.',listText(),{form:true,done:()=>{const l=toSend();l.forEach(f=>f.sent=mark(f));write();tally()}})};
-['sendName','sendDue'].forEach(k=>id(k).oninput=()=>{my.name=id('sendName').value.trim();my.due=isDay(id('sendDue').value)?id('sendDue').value:'';write();id('sendText').value=listText()});
+id('goSend').onclick=()=>{const n=my.fix.filter(f=>!f.done).length,l=toSend(),bare=l.filter(f=>!f.note.trim()).map(f=>f.n+'번');id('sendName').value=my.name;id('sendDue').value=my.due;my.top=Math.max(my.top,...l.map(f=>f.n));write();
+ /* 보낸 번호와 그때의 내용을 기억한다. 같은 창에서 두 번 복사해도 한 번만 적는다. */
+ const key=my.id,batch=l.map(f=>[f.n,mark(f)]);
+ const done=()=>{if(my.id!==key||!batch.length)return;batch.forEach(([n,m])=>{const f=now(n);if(f)f.sent=m});batch.length=0;write();tally()};
+ openSend('고칠 곳 '+Math.min(n,MOST)+'곳 보내기',(n>MOST?'한 번에 '+MOST+'곳까지 보냅니다. 보낸 뒤 이 단추를 다시 누르면 나머지가 나옵니다. ':'')+(bare.length?'어디가 어떤지 적지 않은 곳이 있습니다('+bare.join(', ')+'). 적어 두면 업체가 다시 묻지 않습니다. ':'')+'업체 대화방에 이 메시지를 보낸 뒤, 사진은 ‘3번’처럼 항목 번호와 함께 따로 보내세요.',listText(l),{form:true,done});
+['sendName','sendDue'].forEach(k=>id(k).oninput=()=>{my.name=id('sendName').value.trim();my.due=isDay(id('sendDue').value)?id('sendDue').value:'';write();id('sendText').value=listText(l)})
+};
 
 /* 받기 창. 업체 답과 내보낸 기록을 같은 칸에서 받는다. */
 let ready=null;
@@ -234,8 +239,11 @@ id('takeFile').onchange=async()=>{const f=id('takeFile').files[0];if(!f)return;i
 const box=id('guest'),back=()=>{const a=el(null,'a','확인표로 돌아가기');a.href='#fix';return a};
 const broken=()=>{box.replaceChildren();el(box,'h1','링크가 잘렸습니다');el(box,'p','메시지를 길게 눌러 통째로 복사한 뒤 브라우저 주소창에 링크를 붙여 넣으세요. 그래도 열리지 않으면 보낸 사람에게 링크를 다시 달라고 하세요.','lede');el(box,'p').append(back())};
 const kakao=/KAKAOTALK/i.test(navigator.userAgent);
+let syncAnswer=null;
 const guestList=d=>{
- const key='iw-answer:'+d.id;let draft={};try{draft=JSON.parse(keep.get(key))||{}}catch{}
+ const key='iw-answer:'+d.id,draw=[];
+ const load=()=>{try{const o=JSON.parse(keep.get(key));if(o&&typeof o==='object'&&!Array.isArray(o))return o}catch{}return null};
+ let draft=load()||{};
  const mine=f=>{const x=draft[f.n];return x&&x.mark===mark(f)?x:null},got=()=>d.items.filter(f=>mine(f)?.how);
  box.replaceChildren();el(box,'h1','고칠 곳 '+d.items.length+'곳');
  el(box,'p',[d.name,long(d.at)&&say(long(d.at))+'에 보냄',d.due&&say(d.due)+'까지 답해 주세요'].filter(Boolean).join(' · '),'from');
@@ -248,18 +256,24 @@ const guestList=d=>{
   const sec=el(box,'section',null,'rm'),see=el(sec,'div',null,'see'),map=el(see,'div',null,'map'),right=el(sec,'div',null,'say');map.append(rooms[r].sec.querySelector('.map svg').cloneNode(true));
   el(right,'h2',rooms[r].name);const ol=el(right,'ol',null,'cks');
   own.forEach(f=>{
-   const pin=f.c&&rooms[r].sec.querySelector('.mk[data-c="'+f.c+'"]'),li=el(ol,'li',null,'ck'),top=el(li,'div',null,'nm'),x=mine(f)||{how:0,date:'',word:'',mark:mark(f)};li.id='q'+f.n;
+   const pin=f.c&&rooms[r].sec.querySelector('.mk[data-c="'+f.c+'"]'),li=el(ol,'li',null,'ck'),top=el(li,'div',null,'nm'),current=()=>mine(f)||{how:0,date:'',word:'',mark:mark(f)};li.id='q'+f.n;
    let dot=null;if(pin){dot=el(map,'span',f.n,'mk');dot.style.cssText=pin.style.cssText}
-   el(top,'i',f.n);el(top,'b',f.c?item[f.c].name:f.title||'그 밖의 곳');if(f.note)el(li,'p',f.note,'memo');if(f.photo)el(li,'p','사진: '+f.photo,'fine');if(f.c)el(li,'p','확인한 기준: '+item[f.c].li.querySelector('.fine').textContent,'fine');
+   el(top,'i',f.n);el(top,'b',f.c?item[f.c].name:f.title||'그 밖의 곳');if(f.note)el(li,'p',f.note,'memo');if(f.photo)el(li,'p','사진: '+f.photo,'fine');if(f.c)el(li,'p','확인한 기준: '+item[f.c].li.querySelector('.judge .ok dd').textContent,'fine');
    const four=el(li,'div',null,'ans four'),more=el(li,'div',null,'jot');four.setAttribute('role','group');four.setAttribute('aria-label',f.n+'번 답');
-   const dl=el(more,'label'),dt=el(dl,'span'),di=el(dl,'input');di.type='date';di.value=x.date;const wl=el(more,'label',null,'full'),wt=el(wl,'span'),wi=el(wl,'input');wi.maxLength=200;wi.value=x.word;
-   const put=()=>{draft[f.n]=x;keep.set(key,JSON.stringify(draft));show()};
-   const show=()=>{all('button',four).forEach((b,i)=>b.setAttribute('aria-pressed',String(x.how===i+1)));more.hidden=!x.how;dl.hidden=x.how===4;dt.textContent=x.how===2?'고친 날':x.how===3?'가는 날':'고칠 날';wt.textContent=x.how===4?'상의할 내용':'덧붙일 말';wi.placeholder=x.how===4?'':'따로 드는 비용이 있으면 금액도 적어 주세요';if(dot)dot.dataset.m=x.how?'ok':'';refresh()};
-   HOW.slice(1).forEach((t,i)=>{const b=el(four,'button',t);b.type='button';b.onclick=()=>{x.how=x.how===i+1?0:i+1;put()}});
-   di.onchange=()=>{x.date=isDay(di.value)?di.value:'';put()};wi.oninput=()=>{x.word=wi.value;put()};show()
+   const dl=el(more,'label'),dt=el(dl,'span'),di=el(dl,'input');di.type='date';const wl=el(more,'label',null,'full'),wt=el(wl,'span'),wi=el(wl,'input');wi.maxLength=200;
+   /* 다른 탭에서 적은 답을 덮어쓰지 않게 최신 기록에서 바뀐 칸만 고친다. */
+   const put=(k,v)=>{draft=load()||draft;const x=current();x[k]=k==='how'&&x.how===v?0:v;draft[f.n]=x;keep.set(key,JSON.stringify(draft));show();refresh()};
+   const show=()=>{const x=current(),a=document.activeElement;
+    /* 쓰고 있는 칸은 그대로 두고 초점을 옮기면 다시 맞춘다. */
+    if(a!==di)di.value=x.date;if(a!==wi)wi.value=x.word;
+    all('button',four).forEach((b,i)=>b.setAttribute('aria-pressed',String(x.how===i+1)));more.hidden=!x.how&&a!==di&&a!==wi;dl.hidden=x.how===4&&a!==di;dt.textContent=x.how===2?'고친 날':x.how===3?'가는 날':'고칠 날';wt.textContent=x.how===4?'상의할 내용':'덧붙일 말';wi.placeholder=x.how===4?'':'따로 드는 비용이 있으면 금액도 적어 주세요';if(dot)dot.dataset.m=x.how?'ok':''};
+   HOW.slice(1).forEach((t,i)=>{const b=el(four,'button',t);b.type='button';b.onclick=()=>put('how',i+1)});
+   di.onchange=()=>put('date',isDay(di.value)?di.value:'');wi.oninput=()=>put('word',wi.value);
+   di.onblur=wi.onblur=show;draw.push(show);show()
   })
  });
  box.append(bar);refresh();
+ syncAnswer=k=>{if(k!==key&&k!==null)return;draft=load()||{};draw.forEach(show=>show());refresh()};
  go.onclick=()=>{const l=got(),url=seal('a',[d.name,d.id,stamp(),l.map(f=>{const x=mine(f),r=[f.n,x.how,x.how===4?'':short(x.date),x.word.trim(),x.mark,f.c];return f.c?r:[...r,f.room,f.title]})]),miss=d.items.length-l.length;
   openSend('답 보내기',(miss?'아직 답하지 않은 곳이 '+miss+'곳 있습니다. 지금 보내고 나중에 다시 보내도 됩니다. ':'')+'이 메시지를 고객에게 보내야 답이 전달됩니다.',
    (d.name?d.name+' ':'')+'고칠 곳 답입니다.\n\n'+l.map(f=>{const x=mine(f);return f.n+'. '+nameOf(f)+': '+HOW[x.how]+(x.date&&x.how!==4?' '+say(x.date):'')+(x.word.trim()?' ('+x.word.trim()+')':'')}).join('\n')+'\n\n확인표를 적은 브라우저에서 아래 링크를 열거나, 이 메시지를 통째로 ‘업체 답 링크 넣기’에 붙여 넣으세요.\n'+url)}
@@ -278,6 +292,7 @@ const guestAnswer=(d,raw)=>{
 const PANES=['walk','fix','pay','keep'];let memo=false;
 const paint=()=>{paintWalk();paintFix();paintRows();paintPay();paintKeep();tally()};
 const route=()=>{
+ syncAnswer=null;
  const h=location.hash,link=/^#[qa]1/.test(h)?unseal(h):null;
  if(link&&!link.bad&&link.kind==='a'&&link.data.id===my.id&&my.fix.length){root.classList.remove('guest');history.replaceState(null,'','#fix');route();openTake(false,page+h);return}
  root.classList.toggle('guest',!!link);document.title=(link?link.bad?'링크가 잘렸습니다':link.kind==='q'?'고칠 곳':'업체 답':'잔금 전 확인표')+' · InteriorWiki';
@@ -293,7 +308,7 @@ all('.tab4 a').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.hash.slice(1))})
 addEventListener('hashchange',route);addEventListener('popstate',route);
 /* 다른 탭에서 바꾼 것을 따라간다. 오래된 화면이 새 기록을 덮어쓰지 않게 한다. */
 const sync=()=>{id('toast').replaceChildren();my=read();paint();if(id('take').open)look()};
-addEventListener('storage',e=>{if(e.key===KEY||e.key===null)sync()});addEventListener('pageshow',e=>{if(e.persisted)sync()});
+addEventListener('storage',e=>{if(e.key===KEY||e.key===null)sync();syncAnswer?.(e.key)});addEventListener('pageshow',e=>{if(e.persisted){sync();syncAnswer?.(null)}});
 addEventListener('beforeprint',()=>{id('own').classList.add('every');all('.jot textarea').forEach(grow)});addEventListener('afterprint',()=>id('own').classList.remove('every'));
 id('own').classList.add('live');
 try{const v=sessionStorage.getItem('iw-room');if(v==='night'||rooms[v])view=v}catch{}
