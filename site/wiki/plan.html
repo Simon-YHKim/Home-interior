@@ -1,0 +1,1681 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>공사 일정 · InteriorWiki</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="평형과 공정을 고르면 착공부터 입주까지 날짜를 잡고, 자재를 언제까지 주문할지 알려 줍니다."><meta name="color-scheme" content="light only"><meta name="theme-color" content="#f3f4f1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 3h20v18H2z' fill='%231b2226'/%3E%3Cpath d='M12 3h10v18H12z' fill='%23ee6a37'/%3E%3Cpath d='M14.6 21V8.4h4.8V3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E"><script>try{
+const root=document.documentElement,way=localStorage.getItem('iw-way');
+if(localStorage.getItem('iw-look')==='dark')root.dataset.look='dark';
+if(way==='turn'||way==='self')root.dataset.way=way
+}catch{}</script><style>@font-face{font-family:"IW Sans";src:url("IWSans.woff2") format("woff2");font-weight:400 800;font-display:swap}:root{color-scheme:light only;--ink:#1b2226;--mut:#556066;--a:#1a5fb8;--paper:#fff;--bg:#f3f4f1;--line:#d5d9d5;--soft:#e6eef7;--warm:#b5420f;--warms:#fdeae0;--band:#e3e6e2;--r:8px;--veil:#1b222666;--side:264px;--toc:210px;--p1:#fff;--p2:#eceeeb;--p3:#d7dbd8;--s1:#eef0ee;--s2:#e3e6e3;--s3:#bcc3c1;--b1:#8f9ca1;--b2:#6a787e;--b3:#46535a;--r1:#eedcc3;--r2:#dcc3a1;--r3:#c2a47d;--fl:#fcfcfa;--gr:#e4e7e3;--sh:#dadeda;--gl:#bfd2e055;--c1:#dadeda;--c2:#c6cbc8;--c3:#b1b8b5;--cf:#d2d6d2;--hot:#ee6a37;--hot2:#c4410c;--cold:#1a5fb8;--ink0:#1b2226}:root[data-look=dark]{color-scheme:dark;--ink:#eef1ee;--mut:#aab4b6;--a:#8fbcf5;--paper:#20272b;--bg:#161b1e;--line:#3a4448;--soft:#22374f;--warm:#ffa27d;--warms:#46281d;--band:#1c2326;--sh:#0f1315}*{box-sizing:border-box;min-width:0}html{scroll-padding-top:84px;background:var(--bg);-webkit-text-size-adjust:100%}body{margin:0;font:1.0625rem/1.7 "IW Sans","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}h1,h2,h3,p,figure{margin:0}h1,h2,h3{line-height:1.28;letter-spacing:-.035em;text-wrap:balance}p{text-wrap:pretty}a{color:var(--a);font-weight:600;text-underline-offset:4px;text-decoration-thickness:1px}b{font-weight:700}small,.sub,.count{font-size:0.9375rem;color:var(--mut)}[hidden]{display:none!important}.view{scroll-margin-top:9999px}.wrap{width:min(1360px,100% - 80px);margin-inline:auto}button,input,select,textarea{font:inherit;color:inherit;word-break:keep-all;overflow-wrap:break-word}button,summary{min-height:44px}button{min-width:44px;white-space:normal}img,video,canvas{max-width:100%}figure svg{max-width:100%;height:auto}button,select,input[type=search],textarea{border:1px solid var(--line);border-radius:var(--r);background:var(--paper);padding:9px 15px;font-size:1rem;min-height:46px;max-width:100%}select,input,textarea{font-size:1rem!important}textarea{line-height:1.6}button,select,summary,.finish{cursor:pointer}button{font-weight:650}button[aria-pressed=true],.major{background:var(--ink);border-color:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid var(--a);outline-offset:3px;border-radius:4px}@media(hover:hover){button:hover{border-color:var(--ink)}summary:hover{color:var(--a)}}summary{font-weight:650;line-height:1.5}.top{position:sticky;top:0;z-index:12;background:var(--bg);border-bottom:1px solid var(--line);transition:transform .2s}.top>.wrap{display:flex;align-items:center;gap:12px;min-height:66px;width:100%;padding:0 132px 0 24px}.logo,#sideOpen,#look,.go,.acts{display:flex;align-items:center;justify-content:center;flex:none;min-height:44px;gap:8px}.logo,#sideOpen{min-width:44px;text-decoration:none;color:var(--ink)}.logo{font-size:1.1875rem;font-weight:760;letter-spacing:-.045em}.logo svg{width:24px;height:24px}.top svg:not(.logo svg),.bar5 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.go{margin-inline:auto;padding:5px 16px;min-width:150px;color:var(--ink)}.go kbd{font:inherit;font-size:0.875rem;color:var(--mut)}.acts{margin-left:auto;gap:4px}#way{min-height:44px;padding:4px 6px;line-height:1.4}#look{width:44px;padding:0;border:0;background:none;color:var(--ink)}#look .half{fill:currentColor;stroke:none}#look[aria-pressed=true] svg{transform:rotate(180deg)}.side{display:none;background:var(--paper);color:var(--ink);padding:0 16px 32px;font-size:1rem;line-height:1.5;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.sidehead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;padding:14px 0 10px;background:var(--paper)}.sidehead input{width:100%;padding-inline:10px}.sidehead button{flex:none;padding-inline:10px}#sideCount:empty{display:none}#sideCount{padding:4px 0 12px}.side a,.side summary{min-height:44px;padding:10px 6px;color:var(--ink);text-decoration:none}.side a{display:block;font-weight:500}.side details a{padding-left:17px}.side summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}.side summary:after{content:'＋';flex:none;color:var(--mut)}.side details[open]>summary:after{content:'−'}.side section,.side>a{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.side h2{font-size:1rem;margin:6px 6px 4px;color:var(--mut)}.side a[aria-current]{color:var(--a);background:var(--soft);font-weight:720}.side a:hover,.side summary:hover{color:var(--a);text-decoration:underline}.drawer,.finder{padding:0;border:0;background:var(--paper);color:var(--ink);max-width:100%;max-height:100%;word-break:keep-all;overflow-wrap:break-word}.drawer::backdrop,.finder::backdrop{background:var(--veil)}.drawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(340px,90vw);height:100%;height:100dvh;overflow:hidden}.drawer .side{display:block;height:100%;padding-bottom:calc(30px + env(safe-area-inset-bottom))}html:has(dialog[open]){overflow:hidden}@media screen and (min-width:68.75em){body:has(.top:not([data-home])){margin-left:var(--side)}.top:not([data-home])+.side{display:block;position:fixed;inset:0 auto 0 0;width:var(--side);border-right:1px solid var(--line);z-index:14}.top:not([data-home]) #sideOpen,.top+.side #sideClose{display:none}}.finder{width:min(720px,100% - 24px);max-height:min(82dvh,850px);border:1px solid var(--line);padding:18px 22px}.finder[open]{display:flex;flex-direction:column;gap:12px}.findhead{display:flex;align-items:center;gap:8px}.findhead input{flex:1;width:100%;padding-inline:12px}.findhead button{flex:none}.findout{overflow:auto;overscroll-behavior:contain;padding:3px 4px 8px;min-height:0}.findout section+section{margin-top:24px}.findout h2{font-size:1.125rem;padding:8px 0;border-bottom:2px solid var(--ink)}.findout a{display:block;min-height:44px;padding:12px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}.findout a:hover,.findout a:focus-visible{background:var(--soft);color:var(--a)}.findout small{display:block;font-weight:400;margin-top:3px}.findout section button{margin-top:10px}@media(max-width:40em){.finder{padding:12px;max-height:90dvh}.findhead button{padding-inline:10px}}.skip{position:absolute;left:8px;top:-90px;z-index:40;padding:10px 16px;background:var(--ink);color:var(--bg)}.skip:focus{top:0}.bar5{position:fixed;top:10px;right:12px;z-index:13}.bar5>a,.bar5>[data-find-open]{display:none}#memoOpen{position:relative;display:flex;align-items:center;gap:6px;min-height:46px;padding:0 8px;border:0;background:none;font-size:1rem;font-weight:600}#memoOpen i:not(:empty){font-style:normal;font-size:0.8125rem;min-width:21px;padding:0 5px;border-radius:11px;background:var(--hot);color:var(--ink0);text-align:center;font-weight:750}#memoAdd{position:absolute;z-index:30;background:var(--ink);color:var(--bg);border:0}#memo{position:fixed;right:0;top:0;bottom:0;width:min(390px,100vw);z-index:25;overflow:auto;padding:22px 20px 90px;background:var(--paper);border-left:1px solid var(--line)}#memo h2{font-size:1.375rem;margin:0 0 6px}#memo textarea{width:100%;min-height:78px;margin:6px 0}#memo blockquote{margin:14px 0 0;padding:10px 13px;background:var(--soft);font-size:0.9375rem}#memo .buttons{margin:10px 0}#memo .undone{padding:9px 13px;background:var(--soft)}#memo .others{margin:26px 0 0;padding:14px 0 0;border-top:1px solid var(--line);font-size:1rem}#memo .others ul{list-style:none;margin:4px 0 0;padding:0}#memo .others a{display:block;padding:8px 0}.fallback{width:100%;min-height:180px}.alone{padding:12px 0;background:var(--ink);color:var(--bg);font-size:0.9375rem}.seek{position:relative}.seek input{width:100%;min-height:60px;padding:0 20px 0 54px;border:2px solid var(--ink);border-radius:var(--r);background:var(--paper);font-size:1.125rem!important;font-weight:550}.seek input::placeholder{color:var(--mut)}.seek svg{position:absolute;left:18px;top:18px;width:24px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;pointer-events:none}.tries{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:8px;font-size:1rem;color:var(--mut)}.tries button{min-height:44px;padding:0;border:0;background:none;color:var(--a);font-size:1rem;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}.synlist{margin-block:26px}.synlist>*{max-width:940px}.synhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 18px;font-size:1rem;color:var(--mut)}.synlist>b{display:block;margin-top:14px;font-size:1rem;color:var(--mut)}.synlist>b:first-child{margin-top:0}.synlist ul{list-style:none;margin:6px 0 10px;padding:0;border-top:2px solid var(--ink)}.synlist li{border-bottom:1px solid var(--line)}.synlist a{display:block;min-height:44px;padding:14px 0 1px;font-size:1.1875rem;font-weight:680;letter-spacing:-.02em;color:var(--ink);text-decoration:none;line-height:1.45}.synlist a:hover{color:var(--a)}.synlist li small{display:block;padding:0 0 13px}.synlist button{margin:4px 8px 4px 0}.synlist .mean{margin:0 0 10px;padding:13px 16px;background:var(--soft)}.seeking .part{display:none}.tools,.filters,.buttons,.legend{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.tools{margin:18px 0 12px}.tools input[type=search]{flex:1 1 300px;min-height:52px}.tools select{min-height:52px}.pick{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:0 0 4px}.filters{gap:0}.filters button{padding:0 18px;border-radius:0;margin-left:-1px}.filters button:first-child{border-radius:var(--r) 0 0 var(--r)}.filters button:nth-last-of-type(1){border-radius:0 var(--r) var(--r) 0}.filters .status{margin-left:14px}.needs{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0}.needs button{flex:none;padding:8px 14px}.needs p{flex-basis:100%;margin:2px 0}.judge{margin:12px 0 20px;border-block:1px solid var(--line)}.judge>div{display:grid;grid-template-columns:6em minmax(0,1fr);gap:8px 16px;padding:12px 0}.judge>div+div{border-top:1px solid var(--line)}.judge dt{font-weight:720}.judge dd{margin:0}.judge dt:before{display:inline-block;width:1.5em;font-weight:750}.judge .ok dt:before{content:'○';color:var(--a)}.judge .no dt:before{content:'×';color:var(--warm)}.judge .do dt:before{content:'→';color:var(--ink)}@media(max-width:37.5em){.needs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.needs button{padding-inline:6px}.needs p{grid-column:1/-1}.judge>div{grid-template-columns:4.4em minmax(0,1fr);gap:4px 10px;padding:9px 0}.wk-item .judge>div{grid-template-columns:1fr}}.phase{display:grid;grid-template-columns:clamp(220px,24%,320px) 1fr;gap:44px;padding:44px 0 36px;border-top:2px solid var(--ink);margin-top:26px}.rub{position:sticky;top:88px;align-self:start}.rub small{font-size:1rem;font-weight:700;color:var(--mut)}.rub h2{font-size:1.75rem;margin:4px 0 8px}.rub p{font-size:1rem;color:var(--mut)}.entry,.fixture,.entrycase{border-bottom:1px solid var(--line)}.phase .entry:first-child,.casewrap:first-of-type .entrycase{border-top:1px solid var(--line)}.entry>summary,.fixture>summary,.entrycase>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:16px 4px;font-size:1.1875rem;letter-spacing:-.025em}summary::-webkit-details-marker{display:none}.entry .serial,.entrycase .serial{display:none}.head small{display:block;font-size:0.90625rem;font-weight:550;letter-spacing:0}.entry>summary:after,.fixture>summary:after,.entrycase>summary:after,.more>summary:after,.ask1>summary:after,.bycrew>summary:after,.tree summary:after{content:"";flex:none;width:9px;height:9px;margin:-4px 6px 0 auto;border:solid var(--ink);border-width:0 2.2px 2.2px 0;transform:rotate(45deg);transition:transform .2s}.entry[open]>summary:after,.fixture[open]>summary:after,.entrycase[open]>summary:after,.more[open]>summary:after,.ask1[open]>summary:after,.bycrew[open]>summary:after,.tree details[open]>summary:after{transform:rotate(225deg);margin-top:4px}.entry[open]>summary{font-size:1.375rem;font-weight:730}.entry .body{padding:0 4px 26px}.tag{font-size:1rem;font-weight:650;color:var(--mut)}.verdict{font-size:1.1875rem;font-weight:650;line-height:1.7;margin:0 0 14px}.scenario{margin:0 0 16px;color:var(--mut)}.body ol,.chapter .say>ol{margin:12px 0 16px;padding-left:1.4em}.body li,.chapter li{margin:9px 0}ol li::marker{font-weight:750}h1[tabindex]:focus{outline:0}.gate,.compare,.notice,.panel,.casepoint{padding:16px 20px;background:var(--soft);margin:16px 0}.gate>b,.compare>b{display:block;margin-bottom:3px}.compare{background:var(--band)}.compare small{display:block;margin-top:8px}.notice p,.casepoint p{margin:6px 0}.panel{background:var(--paper);border:1px solid var(--line);padding:22px 24px}.panel h3{font-size:1.4375rem}.panel textarea,#note{width:100%}.bar{display:grid;grid-template-columns:54px 1fr 38px;align-items:center;gap:12px}.bar svg{width:100%}.refs,.why{margin:12px 0 6px}.refs>summary,.why>summary,.dataintro>summary{padding:10px 0;color:var(--a);font-size:1rem;min-height:44px}.cite{padding:15px 0;border-top:1px solid var(--line);font-size:1rem}.cite p{margin:4px 0}.cite strong{display:block;margin-top:5px;font-size:1.0625rem}.finish{display:flex;align-items:center;gap:11px;min-height:48px;margin-top:8px;font-weight:650}.finish input,.todo input{flex:none;width:22px;height:22px;accent-color:var(--a)}.todo{list-style:none;padding:0;margin:6px 0 0}.chapter .todo li,.todo li{margin:0;padding:0}.todo label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;line-height:1.6;cursor:pointer}.todo input{margin:2px 0 0}.todo input:checked+span{color:var(--mut);text-decoration:line-through}.words{margin:16px 0 0;font-size:1rem;line-height:1.65}.words dt{font-weight:720}.words dd{margin:0 0 9px;color:var(--mut)}.golink{display:inline-flex;align-items:center;min-height:50px;padding:10px 20px;border-radius:var(--r);background:var(--ink);color:var(--bg);font-weight:650;text-decoration:none;line-height:1.45}@media(hover:hover){.golink:hover{background:var(--a);color:var(--paper)}}.tocheck{margin:0 0 18px}.rub .tocheck{margin:14px 0 0}.golink-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:0 0 16px}.golink-row img{width:220px;height:auto;aspect-ratio:16/9;object-fit:cover}.also{margin:18px 0 0}.also ul{margin:6px 0 0;padding-left:20px}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:26px 20px;margin:14px 0 4px}.cards a{display:flex;flex-direction:column;color:var(--ink);text-decoration:none;line-height:1.45}@media(hover:hover){.cards a:hover b{color:var(--a)}.cards a:hover>:first-child:not(span){outline:2px solid var(--ink)}}.cards img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--fn)}.cards span{padding:11px 0 0}.cards small{display:block;margin:0 0 3px;font-size:0.9375rem;line-height:1.45}.cards b{font-size:1.0625rem;font-weight:690;letter-spacing:-.02em}.entry .cards,.entry .look .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.chapter h1{font-size:clamp(2rem,3.9vw,3.375rem);font-weight:780;letter-spacing:-.045em;margin:2px 0 18px}.chapter>h2{font-size:1.875rem;margin:56px 0 8px}.crumb{display:flex;gap:2px 12px;flex-wrap:wrap;align-items:center;padding:12px 0;font-size:1rem}.crumb>*{display:inline-flex;align-items:center;min-height:44px;max-width:100%}.crumb i{color:var(--mut);font-style:normal;min-height:0}.crumb span{color:var(--mut)}.look{margin:26px 0 10px}.look>b{font-size:1.25rem}.look .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.look .cards b{font-size:1rem}.toc{margin:16px 0 24px;border-block:1px solid var(--line);font-size:1rem}.toc summary{padding:12px 0}.toc nav{padding:0 0 10px}.toc a{display:block;min-height:44px;padding:10px 4px;color:var(--ink);font-weight:550;text-decoration:none;line-height:1.5}.toc .subhead{padding-left:16px;font-size:0.9375rem}.toc a[aria-current]{font-weight:720;color:var(--a);background:var(--soft)}.toc a:hover{color:var(--a);text-decoration:underline}@media screen and (min-width:101.25em){body:has(>.toc:not([hidden])){margin-right:var(--toc)}.toc{position:fixed;top:82px;right:0;bottom:12px;width:var(--toc);z-index:5;margin:0;padding:0 16px 20px 12px;border:0;overflow-y:auto;overscroll-behavior:contain;font-size:0.9375rem}.toc summary{list-style:none;color:var(--mut);font-size:0.9375rem}.toc .subhead{padding-left:10px}.toc a{padding-block:11px}}.two{container:pair / inline-size;display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:0 clamp(28px,3.8vw,64px);padding:48px 0}.chapter>.two+.two{border-top:1px solid var(--line)}.two>.see{grid-column:1;grid-row:1}.two>.say{grid-column:2;grid-row:1;position:sticky;top:88px;align-self:start;max-width:620px}.two.bare{display:block;max-width:900px}.two.bare>.say{position:static;max-width:none}@container pair (width < 900px){.two:not(.bare)>.say{display:contents}.two:not(.bare)>.say>*{grid-column:1/-1;order:3;width:100%}.two:not(.bare)>.say>:is(.ask,h1,h2,h3){order:0}.two:not(.bare)>.say>.lead{order:1}.two:not(.bare)>.see{grid-column:1/-1;grid-row:auto;order:2;margin:6px 0 18px}}@container pair (width < 500px){.judge>div{grid-template-columns:4.4em minmax(0,1fr);gap:4px 10px;padding:9px 0}.wk-item .judge>div{grid-template-columns:1fr}}.syn .ask{margin:0 0 6px;color:var(--mut);font-size:1.0625rem;font-weight:600;line-height:1.5}.two .say>:is(h2,h3){font-size:clamp(1.5625rem,2.05vw,1.9375rem);font-weight:760;line-height:1.34;margin:0 0 14px}.two .lead{font-size:1.125rem;font-weight:600;line-height:1.7;margin:0 0 14px}.two .say>p,.why p{line-height:1.8}.see>figure:not(.fig){margin:0 0 14px;padding:18px;background:var(--paper)}.see>figure svg{display:block;margin:0 auto}.see>*+*{margin-top:14px}.entry .two{padding:6px 0 4px}.entry .two>.see>figure:not(.fig) svg{max-width:600px}.turn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:28px 0}.turn a,.turn b{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);text-decoration:none}.turn b{background:var(--ink);border-color:var(--ink);color:var(--bg)}.intro{margin:48px 0 24px}.intro h1{font-size:clamp(1.875rem,3.9vw,3.125rem);font-weight:780;letter-spacing:-.045em;margin:4px 0 10px}.intro p{color:var(--mut);max-width:820px}.answer{padding:0 4px 28px;max-width:1000px}.answer .gate{margin:16px 0}.eqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:0 34px;align-items:start}.fixture>summary{font-size:1.125rem}.fixture>summary small{min-width:70px;letter-spacing:0}.fixture>div{padding:11px 4px;border-top:1px solid var(--line);display:grid;grid-template-columns:78px 1fr;gap:10px;font-size:1rem}.fixture .golink-row{margin:0 4px 14px}.fixture .golink-row img{width:150px}.compact{max-width:100%;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:0.9375rem}td,th{padding:11px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:normal;word-break:keep-all;overflow-wrap:break-word}.compact :is(td,th){min-width:6em}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:650}.result{border-top:1px solid var(--line);padding:18px 2px}.result h3{font-size:1.1875rem;padding:4px 0}.result summary{color:var(--a);font-size:1rem;padding:9px 0}.result .cite{margin:12px 0}.count{margin:12px 0}.rowfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.evid small.meta{display:block}.ticked{margin:0 0 12px}.ticked>summary{padding:10px 0;min-height:44px}.ticked p{margin:12px 0 2px}.ticked ul{margin:0;padding-left:1.2em}.revision{margin:16px 0;display:flex;gap:8px;flex-wrap:wrap}.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:0 40px;margin:18px 0}.term{padding:20px 0;border-top:1px solid var(--line)}.term h2{margin:0 0 5px;font-size:1.375rem}.term p{margin:0 0 8px}.term ul{margin:0;padding-left:1.1em;font-size:0.96875rem}.term li{margin:3px 0}#menu{margin-top:90px;padding:44px 0 120px;border-top:2px solid var(--ink)}#menu h2{font-size:1.5rem}#menu section{margin-top:26px}#menu h3{font-size:1.25rem;margin-bottom:10px}.places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 26px}.places a{display:block;padding:14px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;line-height:1.45}.places b{display:block;font-size:1.125rem}.places a:hover b{color:var(--a)}#menu p{max-width:890px;margin:14px 0 0;font-size:0.9375rem;color:var(--mut)}.lede{max-width:760px;font-size:1.125rem;line-height:1.72}.small{font-size:0.9375rem;color:var(--mut);margin-top:14px}b.stop{color:var(--warm)}.lines{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.lines li{margin:0;border-bottom:1px solid var(--line)}.lines li>a{display:block;padding:11px 0;color:var(--ink);line-height:1.5}@media(hover:hover){.lines a:hover{color:var(--a)}}.phase .lines>li{display:grid;grid-template-columns:46px 1fr;padding:18px 0 16px;scroll-margin-top:86px}.phase .finish{margin:0;min-height:44px;align-items:flex-start;padding:4px 14px 0 0}.phase .lines a{font-size:1.375rem;font-weight:720;letter-spacing:-.03em;color:var(--ink);line-height:1.4;text-decoration-color:var(--line)}.phase .lines p{margin:5px 0 0;max-width:760px}.phase .pass{font-size:1rem;color:var(--mut)}.phase .pass b{color:var(--warm)}.phase li:has(:checked) a{color:var(--mut)}.rub .stop{display:block;margin:12px 0 0;padding:9px 13px;background:var(--warms);font-size:1rem;line-height:1.55}.mine{margin:14px 0 0}.mine a{display:inline-flex;align-items:center;min-height:44px}.phase .road{margin:14px 0 6px;max-width:280px}#log{margin:60px 0 0}#log h2{margin:0 0 6px;font-size:1.625rem}.road{display:block;width:100%;height:auto}.road *{vector-effect:non-scaling-stroke}.road text{font-size:14px;font-weight:700;text-anchor:middle;fill:var(--ink)}.road .on{fill:var(--a)}.road .warn{fill:var(--warm)}.road .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}.road .wall{fill:var(--paper);stroke:var(--mut);stroke-width:1.2}.road .floor{stroke:var(--ink);stroke-width:3}.road .thing,.road .new{fill:var(--paper);stroke:var(--ink);stroke-width:1.6}.road .old{fill:var(--line);stroke:var(--mut);stroke-width:1.4}.road .cut,.road .wire{fill:none;stroke:var(--warm);stroke-width:2}.road .plan{fill:none;stroke:var(--a);stroke-width:1.8;stroke-dasharray:5 4}.road .dim{fill:none;stroke:var(--a);stroke-width:1.8;filter:none}.road .stud{stroke:var(--mut);stroke-width:5;opacity:.45}.road .space{fill:var(--warm);opacity:.45}.road .board{fill:var(--soft);stroke:var(--a);stroke-width:1.6}.road .pipe,.road .water{fill:none;stroke:var(--a);stroke-width:4;stroke-linejoin:round;opacity:1}.road .plug{fill:var(--ink)}.road .new path,.road .thing path,.road .old path{fill:none}.road .ok circle{fill:var(--a)}.road .ok path{fill:none;stroke:var(--paper);stroke-width:2.2}.roomhead .houseside{max-width:720px;width:100%;margin-left:auto}.roomhead h1{font-size:clamp(2.75rem,5vw,4.5rem)!important}.jump{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));border-top:1px solid var(--line);max-width:430px;margin:0 0 26px}.jump a{display:flex;align-items:baseline;gap:7px;padding:12px 0;min-height:48px;border-bottom:1px solid var(--line);color:var(--ink);font-weight:680;text-decoration:none}.jump b{color:var(--mut);font-size:0.9375rem}.jump small{font-weight:500}@media(hover:hover){.jump a:hover{color:var(--a)}}.group{padding:58px 0 0}.group h2{font-size:clamp(1.5625rem,2.6vw,2.25rem);font-weight:760;padding-top:18px;border-top:2px solid var(--ink)}.group h2 small{display:block;margin-bottom:4px;font-size:1rem;font-weight:650;letter-spacing:0}.group .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:22px}.more>summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:56px;margin-top:14px;font-size:1.0625rem;border-top:1px solid var(--line)}.group h3{margin:22px 0 6px;font-size:1.125rem}.sounds{display:flex;flex-wrap:wrap;margin:0 0 6px}.sounds button{min-width:46px;padding:0 10px;margin:0 -1px -1px 0;border-radius:0}html[data-way=self] .for-turn,html[data-way=turn] .for-self{display:none!important}.bycrew{margin:20px 0;border-block:1px solid var(--line)}.bycrew>summary,.tree summary{display:flex;align-items:center;gap:14px;min-height:48px;list-style:none;padding:11px 4px}.bycrew>summary{padding-inline:16px;background:var(--soft)}.brief{margin:22px 0;padding:20px 24px;border:1px solid var(--line);background:var(--paper)}dl.brief,.brief dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}.brief dl{margin:0}.brief dt{font-weight:720}.brief dd{margin:4px 0 0}.brief li{margin:4px 0}.sibs{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:20px 0}.sibs :is(a,[aria-current]){display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);font-size:1rem;line-height:1.5;text-decoration:none}.sibs [aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.docs{margin:20px 0;font-size:1rem}.docs li{margin:0;padding:6px 0;border-bottom:1px solid var(--line)}.docs a,.cite .meta a,.cite>div>a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:break-word}.docs>summary{min-height:44px;padding:10px 0;color:var(--a)}.tree{margin:18px 0 24px;border-bottom:1px solid var(--line)}.tree details{border-top:1px solid var(--line)}.tree summary{font-size:1.125rem}.tree details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 20px;padding:4px 12px 14px}.tree a{display:flex;align-items:center;min-height:44px;padding:7px 0;font-size:1rem;line-height:1.5}.synlist .hits h3{margin:24px 0 4px;font-size:1.3125rem}.synlist .hits h4{margin:8px 0 0}.synlist .hits h4 a{display:flex;align-items:center;padding:6px 0;color:var(--a);font-size:1.0625rem}.synlist .hits ul{margin-top:0}.synlist .hits li:not(:has(small)) a{padding-bottom:12px}@media(hover:hover){.sibs a:hover{border-color:var(--a)}.tree a:hover,.synlist .hits h4 a:hover{text-decoration:underline}}@media(max-width:77.5em){.wrap{width:calc(100% - 56px)}}@media(max-width:63.75em){.wrap{width:calc(100% - 40px)}.two{padding:34px 0}}@media(width < 1100px){body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}.top>.wrap{padding:0 16px;gap:8px}.away .top:not(:focus-within){transform:translateY(-100%)}html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}.bar5{top:auto;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 6px env(safe-area-inset-bottom);background:var(--paper);border-top:1px solid var(--line)}.bar5>a,.bar5>[data-find-open],#memoOpen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:62px;padding:0;border:0;border-radius:0;background:none;color:var(--mut);font-size:0.8125rem;font-weight:650;line-height:1.4;text-decoration:none}.bar5 [aria-current]{color:var(--a);font-weight:750}#memoOpen i:not(:empty){position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;font-size:0.6875rem;line-height:18px}#memo{bottom:calc(63px + env(safe-area-inset-bottom));z-index:19;padding-bottom:30px}}@media(max-width:63.75em){.phase{grid-template-columns:1fr;gap:16px;padding:26px 0 18px}.rub{position:static}#menu{padding-bottom:40px;margin-top:60px}}@media(max-width:40em){html{scroll-padding-top:70px}.phase .lines>li{grid-template-columns:44px minmax(0,1fr)}.phase .lines a{font-size:1.25rem}.jump{max-width:none}.group{padding-top:36px}.group .cards{grid-template-columns:1fr;gap:0;margin-top:10px}.group .cards a{flex-direction:row;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}.group .cards :is(img,.th){flex:none;width:min(35%,128px)}.group .cards span{padding:0}.group .cards b{font-size:1.03125rem}.wrap{width:calc(100% - 36px)}.top>.wrap{min-height:56px;gap:6px;padding:0 8px}.go{min-width:0;padding-inline:12px}.go kbd{display:none}.filters{flex-wrap:wrap;gap:6px}.filters button{flex:none;padding:6px 12px;margin:0}.filters .status{flex-basis:100%;margin:6px 0}.entry>summary,.fixture>summary,.entrycase>summary{padding:14px 0;font-size:1.125rem}.entry[open]>summary{font-size:1.3125rem}.entry .body,.answer{padding:0 0 22px}.look .cards,.entry .cards,.entry .look .cards{grid-template-columns:1fr;gap:18px;margin:12px 0}.terms{grid-template-columns:1fr}.term li a,.also li a{display:block;min-height:44px;padding:8px 0}.places{grid-template-columns:1fr}.places small{display:block;line-height:1.4}.tools select{flex:1 1 180px}.golink{width:100%;justify-content:center;text-align:center}.golink-row img{width:100%}.synlist{margin-block:18px}.synlist a{font-size:1.125rem}.turn a,.turn b{max-width:100%;padding:8px 14px}.panel{padding:16px}.fixture>div{grid-template-columns:1fr;gap:4px}}@media(max-width:43.75em){.brief{padding:16px}dl.brief,.brief dl{grid-template-columns:1fr;gap:14px}.tree details>div{padding-inline:6px}.sibs :is(a,[aria-current]){padding-inline:11px}}@media(max-width:33.75em){.top>.wrap{gap:4px}.logo span{display:none}.logo svg{width:24px;height:24px}.acts{gap:0}.go{padding-inline:10px}.go svg{display:none}#way{padding-inline:4px}}@media(max-width:22.4375em){.top>.wrap{gap:2px;padding-inline:4px;flex-wrap:wrap}.go{padding-inline:6px}.acts{margin-left:auto}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}#works#works .w-box{border-radius:0;padding:24px}#works#works details{border-radius:0;background:var(--paper)}#works#works input,#works#works select,#works#works button,#works#works output{border-radius:var(--r)}#works#works .w-actions button:first-child{background:var(--ink);border-color:var(--ink);color:var(--bg)}#works#works .w-hold{border-left:0}#works#works label{font-size:0.875rem}#works#works button.w-remove{min-height:44px;font-size:0.875rem}@media(max-width:43.75em){#works#works .w-box{padding:18px 14px}}@media print{:root:root,:root:root[data-look=dark]{color-scheme:light;--warm:#8c2c06;--bg:#fff;--paper:#fff;--ink:#000;--mut:#333;--line:#bbb;--soft:#eef2f8;--a:#134a92;--fa:#1a5fb8;--fw:#c4410c;--fws:#fde9df;--fn:#e3e7e5}.top,.side,.drawer,.finder,.toc,.needs,.bar5,.skip,#memo,#memoAdd,#menu,.crumb,.evid,.turn,.sibs,.tools,.filters,.buttons,.tries,.seek,.alone,button{display:none!important}body{background:var(--paper);color:var(--ink);font-size:10.5pt;padding:0;margin:0}.wrap{width:100%}.two{display:block;padding:14px 0}.two>.say{position:static;max-width:none}.phase{display:block;padding:12px 0}.rub{position:static;break-after:avoid;break-inside:avoid}.finish input,.todo input{-webkit-print-color-adjust:exact;print-color-adjust:exact}.phase .lines>li{break-inside:avoid;padding:9px 0}.group{padding:18px 0 0}.group :is(h2,h3){break-after:avoid}.group .cards{display:block}.group .cards a{display:flex;gap:12px;padding:7px 0;break-inside:avoid;border-bottom:1px solid var(--line)}.group .cards :is(img,.th){flex:none;width:34mm}.group .cards span{padding:0}.mine{display:none}.entry,.fixture,.syn,.cite,.panel,.fig{break-inside:avoid}.eqgrid{display:block}.refs:not([open]){display:none}.iso *,.gate{-webkit-print-color-adjust:exact;print-color-adjust:exact}}.tags{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px}.how{margin:16px 0}.how>p{margin:2px 0 0}.how .judge{margin-bottom:0}.scene{margin:0 0 18px}.titles{border-block:1px solid var(--line);margin:18px 0 0}.titles summary{min-height:48px;padding:12px 0;font-weight:650}.titles ol{margin:0 0 14px;padding-left:1.8em;columns:2 24em;column-gap:40px}.titles li{break-inside:avoid;padding:4px 0}@media(pointer:coarse){.titles li{padding:0}.titles li a{display:flex;align-items:center;min-height:44px;padding:6px 0}}.hop{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:44px 0 0;padding:16px 0;border-top:1px solid var(--line)}.hop a{display:grid;gap:2px;align-content:start;min-height:56px;padding:8px 0;text-decoration:none}.hop small{color:var(--mut)}.hop .next{text-align:right}.hop a:hover b{text-decoration:underline}.jumps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.jumps a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--ink);text-decoration:none}.jumps>b{flex-basis:100%}p:has(>.golink){margin-top:18px}.jumps a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}:root{--fa:#1a5fb8;--fw:#c4410c;--fws:#fde9df;--fn:#e3e7e5}:root[data-look=dark]{--fa:#8fbcf5;--fw:#ffa27d;--fws:#46281d;--fn:#343f44}.fig,.shot{margin:0;background:var(--paper);border-radius:var(--r)}.fig{padding:16px 18px 14px;position:relative}.fig+.fig,.fig+.reels,.reels+.fig{margin-top:14px}.figtop{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:0 0 12px;padding-right:46px;line-height:1.45}.figtop b{color:var(--ink);font-size:1.0625rem;letter-spacing:-.02em}.by{font-size:0.875rem;font-weight:650;color:var(--mut);white-space:nowrap}.by.v{color:var(--a)}.fig figcaption{margin-top:10px;font-size:0.875rem;color:var(--mut);line-height:1.6}.fig figcaption p{margin:0 0 3px}.fig figcaption small a,.shot small a{font-size:0.8125rem;font-weight:600}.fig figcaption small{display:flex;flex-wrap:wrap;gap:2px 14px}.fg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto;overflow:visible;font-family:inherit}.fg text{font-size:16px;fill:var(--ink);text-anchor:middle;font-weight:560}.fg text[text-anchor=start]{text-anchor:start}.fg text[text-anchor=end]{text-anchor:end}.fg .s{font-size:14px;font-weight:500}.fg .b{font-size:21px;font-weight:760}.fg .v{font-weight:740}.fg .m{fill:var(--mut)}.fg .ta{fill:var(--a);font-weight:740}.fg .tw{fill:var(--fw);font-weight:740}.fg .inv{fill:var(--paper)}.fg .halo{paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}.plate{fill:var(--paper);opacity:.9}.k{fill:var(--paper);stroke:var(--ink);stroke-width:1.8}.n{fill:var(--fn);stroke:var(--mut);stroke-width:1.6}.a{fill:var(--soft);stroke:var(--a);stroke-width:2.2}.w{fill:var(--fws);stroke:var(--fw);stroke-width:2.2}.g{fill:none;stroke:var(--mut);stroke-width:1.6;stroke-dasharray:5 5}.k,.n,.a,.w,.l,.lk,.la,.lw{stroke-linejoin:round;stroke-linecap:round}.dim{filter:brightness(.94)}.A{fill:var(--fa)}.W{fill:var(--fw)}.I{fill:var(--ink)}.M{fill:var(--mut)}.face{fill:var(--paper)}.F{fill:var(--fn)}.S{fill:var(--soft)}.l,.lk,.la,.lw,.lg,.lt{fill:none;stroke:var(--mut);stroke-width:1.6}.lk{stroke:var(--ink);stroke-width:1.9}.la{stroke:var(--a);stroke-width:2.3}.lw{stroke:var(--fw);stroke-width:2.3}.lg{stroke-dasharray:5 5}.lt{stroke-width:1;opacity:.75}.dash{stroke-dasharray:6 5}.dot{fill:var(--a)}.dotw{fill:var(--fw)}.tick{fill:none;stroke:var(--paper);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.za,.zw,.zn,.zk{fill:var(--fa);opacity:.15}.zw{fill:var(--fw);opacity:.2}.zn,.zk{fill:var(--mut);opacity:.16}.zg{fill:none;stroke:var(--mut);stroke-width:1.6;stroke-dasharray:5 5}.vh{position:absolute!important;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.light{fill:var(--fw);opacity:.2}.water{fill:var(--fa);opacity:.28}.wall{fill:var(--ink)}.glass{fill:var(--fa);opacity:.16;stroke:var(--a);stroke-width:1.6}@keyframes swing{0%,15%{transform:rotate(0)}50%,72%{transform:rotate(var(--r))}100%{transform:rotate(0)}}@keyframes slide{0%,15%{transform:none}50%,72%{transform:translate(var(--dx),var(--dy))}100%{transform:none}}@keyframes flow{to{stroke-dashoffset:-22}}@keyframes walk{0%{offset-distance:0%;opacity:0}6%{opacity:1}94%{opacity:1}100%{offset-distance:100%;opacity:0}}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}@keyframes glow{0%,20%{opacity:.12}55%,85%{opacity:1}100%{opacity:.12}}@keyframes drip{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(var(--d,26px));opacity:0}}@keyframes drop{0%{transform:translateY(-34px);opacity:0}100%{transform:none;opacity:1}}@keyframes grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}.fx-swing{animation:swing 5s ease-in-out infinite}.fx-slide{animation:slide 5s ease-in-out infinite}.fx-flow{stroke-dasharray:7 4;animation:flow 1.1s linear infinite}.fx-walk{offset-rotate:0deg;animation:walk 5.5s linear infinite}.fx-pulse{animation:pulse 1.8s ease-in-out infinite}.fx-glow{animation:glow 4s ease-in-out infinite}.fx-drip{animation:drip 1.7s ease-in infinite}.fx-drop{animation:drop .55s ease-out calc(var(--i)*.28s) both}.js .fig:not(.live) *,.js .shot:not(.live) *,.fig.stop *,.shot.stop *{animation-play-state:paused!important}.stopper{position:absolute;z-index:2;right:8px;top:8px;width:38px;height:38px;min-height:0;padding:0;display:grid;place-items:center;border-radius:6px;color:var(--ink)}.stopper:after{content:"";position:absolute;inset:-4px}.stopper svg{width:18px;height:18px;fill:currentColor}.stopper .go,.stop>.stopper .hold{display:none}.stop>.stopper .go{display:block}.steps{list-style:none;counter-reset:s;padding:0;margin:12px 0 0;display:grid;gap:4px;font-size:0.9375rem}.steps li{counter-increment:s;display:flex;gap:10px;padding:6px 10px;border-radius:8px;line-height:1.5;margin:0}.steps li:before{content:counter(s);flex:none;width:1.45rem;height:1.45rem;border-radius:50%;display:grid;place-items:center;font-size:0.8125rem;font-weight:700;background:var(--fn);color:var(--ink)}.steps li button{flex:1;min-height:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left}.js .steps li{cursor:pointer;color:var(--mut)}@media(pointer:coarse){.steps li{min-height:44px;align-items:center}}.js .steps li.now{background:var(--soft);color:var(--ink);font-weight:620}.js .steps li.now:before{background:var(--fa);color:var(--paper)}.fig [data-in],.fig [data-out],.fig [data-mv]{transition:opacity .4s,transform .8s ease-in-out}.off{transition:transform .8s ease-in-out!important}.fig [data-out]{opacity:0}.js .off{opacity:0!important}.js .fig [data-out]:not(.off){opacity:1}.splitrow+.splitrow{margin-top:18px}.rowhead{display:flex;justify-content:space-between;gap:12px;margin:0 0 6px;font-size:0.9375rem;line-height:1.5}.rowhead span{color:var(--mut);white-space:nowrap}.rownote{font-size:0.875rem;color:var(--mut);margin:7px 0 0;line-height:1.55}.split{display:flex;gap:2px;min-height:78px;animation:grow 1.1s ease-out both}.seg{min-width:0;overflow:hidden;padding:9px 0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.25;font-size:0.875rem;background:var(--fn);color:var(--ink);overflow-wrap:anywhere;transition:flex .15s}.seg:first-child{border-radius:7px 0 0 7px}.seg:last-child{border-radius:0 7px 7px 0}.seg b{color:inherit;font-size:1.1875rem;letter-spacing:-.02em}.seg.k{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}.seg.a{background:var(--fa);color:#fff}.seg.w{background:var(--fw);color:#fff}.seg.g{background:repeating-linear-gradient(45deg,var(--fn) 0 5px,transparent 5px 10px)}@media screen{[data-look=dark] .seg.a,[data-look=dark] .seg.w{color:#10152c}}.play{margin-top:16px;padding:12px 14px;border-radius:9px;background:var(--bg);font-size:0.90625rem}.play label{display:block;font-weight:650;margin-bottom:4px}.play input{width:100%;accent-color:var(--fa);padding:0;min-height:30px}.play .split{margin-top:8px;animation:none}.play output{display:block;margin-top:8px;font-weight:650}.play output.bad{color:var(--fw)}.ranges{display:grid;grid-template-columns:minmax(96px,32%) 1fr auto;column-gap:14px}.rgrow{display:contents}.rgrow>*{align-self:center}.rgrow>.axis{align-self:stretch;min-height:46px}.rgrow p{margin:0;font-size:0.90625rem;line-height:1.4}.rgrow p b{color:var(--ink);font-weight:620}.rgrow small{display:block;font-size:0.8125rem}.rgrow .val{font-weight:720;font-size:0.9375rem;text-align:right;font-variant-numeric:tabular-nums}.axis{position:relative;height:100%;min-height:30px;border-left:1px solid var(--line)}.rgrow .axis:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}.pt,.rng{position:absolute;top:50%;height:14px;transform:translateY(-50%);border-radius:7px;background:var(--fa);box-shadow:0 0 0 2px var(--paper)}.pt{width:14px;margin-left:-7px}.pt.w,.rng.w{background:var(--fw)}.pt.n,.rng.n,.pt.k,.rng.k{background:var(--mut)}.pt.g,.rng.g{background:none;border:2px dashed var(--mut);box-shadow:none}.zone{position:absolute;top:0;bottom:0;background:var(--fa);opacity:.13}.rgrow.foot>*{align-self:start}.rgrow.foot .axis{border:0;min-height:20px}.rgrow.foot .axis:before{display:none}.rgrow.foot p{font-size:0.8125rem;color:var(--mut);font-weight:500}.tick em{position:absolute;transform:translateX(-50%);font-style:normal;font-size:0.78125rem;color:var(--mut);white-space:nowrap}i.tick{position:absolute;top:0}.cmp{overflow-x:auto}.cmp table{font-size:0.9375rem;line-height:1.5}.cmp td,.cmp th{white-space:normal;text-align:left;vertical-align:top;min-width:92px}.cmp thead th{background:none;border-bottom:2px solid var(--ink);font-size:0.90625rem}.cmp tbody th{background:none;font-weight:650;color:var(--mut);font-size:0.875rem}.ic{display:inline-grid;place-items:center;width:1.125rem;height:1.125rem;border-radius:50%;margin-right:6px;font-style:normal;font-size:0.75rem;font-weight:800;color:var(--paper);background:var(--fa);vertical-align:-3px}.ic:before{content:"✓"}.ic.no{background:var(--fw)}.ic.no:before{content:"×"}.ic.so{background:var(--mut)}.ic.so:before{content:"–"}.ic.warn{background:var(--fw)}.ic.warn:before{content:"!"}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.ptitle{font-weight:680;font-size:0.96875rem;margin:0 0 8px;line-height:1.45}.gantt{position:relative}.gtrow{display:grid;grid-template-columns:minmax(90px,24%) 1fr;gap:10px;align-items:center;min-height:34px}.gtrow p{margin:0;font-size:0.90625rem;font-weight:600}.gtrow .axis{min-height:34px}.bar.k,.bar.n,.bar.a,.bar.w,.bar.g{position:absolute;top:7px;bottom:7px;border:0;border-radius:4px;background:var(--mut);display:block}.bar.a{background:var(--fa)}.bar.w{background:var(--fw)}.bar.g{background:none;border:2px dashed var(--mut)}.gtrow span{position:absolute;top:50%;transform:translateY(-50%);margin-left:5px;padding:0 4px;font-size:0.8125rem;color:var(--mut);white-space:nowrap;background:var(--paper);z-index:1}.gtrow.lines{position:absolute;inset:0;pointer-events:none}.stopline{position:absolute;top:0;bottom:0;border-left:2px dashed var(--fw)}.gates{list-style:none;padding:0;margin:10px 0 0;font-size:0.90625rem}.gates li{display:flex;gap:9px;align-items:center;margin:3px 0}.gate-dot{width:0;height:18px;border-left:2px dashed var(--fw)}.reelhead{font-size:0.875rem;font-weight:700;color:var(--mut);margin:0 0 7px}.reels{margin-top:14px}.reelgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.shot{overflow:hidden;display:flex;flex-direction:column;position:relative}.reel{position:relative;aspect-ratio:16/9;background:var(--fn);cursor:zoom-in}.reel.tall{aspect-ratio:4/3}.reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.reel.tall img{object-fit:contain}.shot figcaption{padding:10px 13px 11px;font-size:0.90625rem;line-height:1.55;display:flex;flex-direction:column;gap:4px;flex:1}.shot small{margin-top:auto}.shot .num{font-size:1.25rem;letter-spacing:-.03em;line-height:1.3}.shot.bare{background:var(--soft)}.reel.many{display:grid;grid-template-columns:1fr 1fr;gap:2px;aspect-ratio:auto}.reel.many img{position:static;height:auto}@media screen and (prefers-reduced-motion:no-preference){.js .reel.many{display:block;aspect-ratio:16/9}.js .reel.many.tall{aspect-ratio:4/3}.js .reel.many img{position:absolute;height:100%}.js .reel.many img+img{opacity:0;transition:opacity .6s}.js .reel.many img.on{opacity:1}.js .reel.many img.hid{opacity:0}}#zoom{border:0;border-radius:var(--r);padding:14px;max-width:min(1180px,96vw);width:1180px;background:var(--paper);color:var(--ink)}#zoom::backdrop{background:#000a}#zoom img{display:block;width:100%;max-height:78vh;object-fit:contain}#zoom .fg{max-width:none;max-height:82vh}#zoom button{float:right;margin-bottom:8px}@media(max-width:49.375em){.pair{grid-template-columns:1fr}.fig{padding:13px 12px}.reelgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.ranges{grid-template-columns:34% 1fr auto;column-gap:10px}.fg text{font-size:17px}.seg{font-size:0.8125rem;padding:8px 0}.seg b{font-size:1rem}}@media(max-width:49.375em){.gtrow{padding:3px 0}.gtrow .axis:has(span){padding-top:29px}.gtrow .bar{top:7px;bottom:auto;height:20px}.gtrow span{position:relative;display:block;left:0!important;top:0;transform:none;margin:0;padding:0 2px 3px;white-space:normal;line-height:1.35}}@media(prefers-reduced-motion:reduce){.fig *,.shot *{animation:none!important;transition:none!important}.stopper{display:none}.fx-swing{transform:rotate(var(--r))}.fx-slide{transform:translate(var(--dx),var(--dy))}.fx-walk{display:none}}@media print{.fig *{animation:none!important;transition:none!important}.fx-swing{transform:rotate(var(--r))}.fx-slide{transform:translate(var(--dx),var(--dy))}.fx-walk{display:none}.seg,.bar,.pt,.rng,.zone,.ic,.steps li:before,.fig svg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fig,.shot{break-inside:avoid}.stopper,.play{display:none!important}}.bigger{display:none}.panbar[hidden]{display:none!important}.panbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;font-size:0.875rem;color:var(--mut)}#zoom .panbar button{float:none;margin:0 0 0 auto;padding:4px 14px}@media(max-width:49.375em){.pan{overflow-x:auto;overflow-y:hidden;padding:4px;margin:-4px}.pan>svg{min-width:17rem}.bigger{display:block;margin:8px auto 0;padding:4px 14px;font-size:0.875rem}}#zoom .bigger{display:none}#zoom.wide{width:97vw;max-width:97vw;max-height:94vh;padding:8px}#zoom.wide>.shut{float:none;display:block;margin:0 0 6px auto}#zoom.wide figure{border:0;padding:4px}#zoom.wide .pan{position:relative;overflow-x:auto;overflow-y:hidden;padding-bottom:6px}#zoom.wide .pan.more{box-shadow:inset -14px 0 12px -12px var(--mut)}#zoom.wide .pan>svg{display:block;width:45rem;min-width:0;max-width:none;max-height:none;margin:0}#zoom.wide.whole .pan>svg{width:100%}@media print{.bigger,.panbar{display:none!important}.steps li button{display:block!important}.pan{overflow:visible;padding:0;margin:0}.pan>svg{min-width:0;width:100%}}/* 실측표, 일정, 자재 산출기가 함께 쓰는 모양. 이 세 쪽에만 넣는다. */
+.t2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 48px;align-items:start;margin:22px 0}.t2>.see{position:sticky;top:84px}
+.t-sec{padding:34px 0;border-top:1px solid var(--line)}.t-sec>h2{font-size:clamp(1.4375rem,2.4vw,1.9375rem);margin:0 0 6px}.t-sec>.sub{margin:0 0 16px;color:var(--mut)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 18px;margin:14px 0}
+.fd{display:flex;flex-direction:column;gap:5px;font-weight:650}.fd small{color:var(--mut);font-weight:500;font-size:0.90625rem;line-height:1.5}.fd input,.fd select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);padding:9px 12px}
+.fd.un{position:relative}.fd.un input{padding-right:46px}.fd.un i{position:absolute;right:13px;bottom:11px;font-style:normal;color:var(--mut);font-weight:500}
+.fd.off input{border-color:var(--warm);background:var(--warms)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px}.chk label{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.sum{display:flex;flex-wrap:wrap;gap:12px 40px;padding:18px 22px;background:var(--band);margin:18px 0}.sum div{min-width:120px}.sum small{display:block;color:var(--mut)}.sum b{font-size:clamp(1.3125rem,2.1vw,1.6875rem);letter-spacing:-.03em}
+.warn1{border-left:0;padding:12px 16px;background:var(--warms);color:var(--warm);font-weight:650;margin:8px 0}.warn1 small{display:block;color:var(--ink);font-weight:500}
+.tb{overflow-x:auto;margin:14px 0}.tb table{font-size:1rem}.tb td,.tb th{white-space:normal;text-align:left;vertical-align:top}.tb .n{text-align:right;white-space:nowrap}.tb input,.tb select{min-height:44px;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);width:100%}.tb input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--ink)}
+.t-note{color:var(--mut);font-size:0.96875rem;margin:10px 0}.t-ok{color:var(--mut)}.t-act{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+@media(max-width:63.75em){.t2{grid-template-columns:1fr}.t2>.see{position:static;order:-1;margin-bottom:18px}}
+@media(max-width:40em){.fields{grid-template-columns:1fr 1fr;gap:12px}.sum{gap:12px 24px;padding:16px}.tb.stack table,.tb.stack tbody,.tb.stack tr,.tb.stack td{display:block}.tb.stack thead{display:none}.tb.stack tr{padding:12px 0;border-bottom:1px solid var(--line)}.tb.stack td{border:0;padding:4px 0}.tb.stack td[data-l]:before{content:attr(data-l) "　";color:var(--mut);font-size:0.90625rem}}
+@media print{.t2{display:block}.t-act,.pick button[aria-pressed=false]{display:none!important}.t-sec{padding:10px 0;break-inside:avoid}}
+
+#tool [hidden]{display:none!important}
+#tool button,#tool summary,#tool .crumb a,#tool .tb a{min-height:44px}
+#tool summary,#tool .crumb a,#tool .tb a{align-content:center}
+#tool summary{cursor:pointer;font-weight:650;padding:10px 0}
+#tool .crumb a,#tool .tb a{display:inline-block}
+#tool .fd,#tool input,#tool select{min-width:0;box-sizing:border-box}
+#tool .fd [aria-invalid=true]{border-color:var(--warm);background:var(--warms)}
+#tool .fd .p-error{color:var(--warm);font-size:0.875rem}
+#tool .p-error:empty,#p-status:empty{display:none}
+#tool .p-date{font-variant-numeric:tabular-nums;white-space:nowrap}
+#tool .p-check{display:flex;align-items:center;gap:8px;min-height:44px}
+#tool .p-check input{flex:none;margin:0}
+#tool .p-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#tool .p-add{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:14px 0}
+#tool .p-add .fd{flex:0 1 200px}
+#tool .p-add button{min-height:46px}
+#tool .p-num{width:82px}
+#tool .p-from{width:164px}
+#tool .p-reason{min-width:145px}
+#tool .p-reason small{display:block;color:var(--mut);margin-top:4px}
+#tool .tb .fd input{font-size:1rem}
+#p-warnings{white-space:pre-line}
+.p-key{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin:14px 0;font-size:0.9375rem}
+.p-key span{display:inline-flex;align-items:center;gap:7px}
+.p-key i,.p-key svg{display:block;width:28px;height:13px;background:var(--a)}
+.p-key .p-rest{background:var(--soft);border:1px solid var(--line)}
+.p-scroll{overflow-x:auto;max-width:100%;margin:14px 0 22px}
+.p-grid{--name:190px;position:relative;isolation:isolate}
+.p-line{display:grid;grid-template-columns:var(--name) minmax(0,1fr);border-bottom:1px solid var(--line);min-height:46px}
+.p-name{position:sticky;left:0;z-index:2;display:flex;align-items:center;min-height:44px;padding:5px 10px 5px 0;background:var(--paper);font-size:0.9375rem;line-height:1.35;overflow-wrap:anywhere}
+.p-track,.p-axis{position:relative;min-width:0}
+.p-track svg{position:absolute;bottom:5px;left:0;width:100%;height:13px}
+.p-track small,.p-axis span{position:absolute;white-space:nowrap;font-size:0.8125rem;font-variant-numeric:tabular-nums}
+.p-track small{top:2px;width:8em;text-align:center;line-height:20px}
+.p-axis span{bottom:9px;color:var(--mut)}
+.p-calendar{position:absolute;top:0;left:var(--name);width:calc(100% - var(--name));height:100%;z-index:-1;pointer-events:none}
+.p-case{list-style:none;padding:0;margin:16px 0}
+.p-case li{display:grid;grid-template-columns:minmax(150px,34%) 1fr;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:0.9375rem}
+.p-case small{color:var(--mut);white-space:nowrap}
+.p-case div{background:var(--soft)}
+.p-case i{display:block;height:9px;background:var(--a)}
+@media(max-width:48.75em){
+ .p-grid{--name:116px;min-width:calc(var(--name) + var(--plot,280px))}
+ .p-name{font-size:0.875rem}
+}
+@media(max-width:40em){
+ #tool .fields{grid-template-columns:minmax(0,1fr)}
+ #tool .tb.stack .p-num,#tool .tb.stack .p-from{width:auto}
+ #tool .tb.stack .p-num input{max-width:130px}
+ #tool .tb.stack .p-from input{max-width:220px}
+ #tool .tb.stack td{overflow-wrap:anywhere}
+ #tool .tb.stack .p-reason{min-width:0}
+ #tool .sum div{min-width:0}
+ #tool .sum b{font-size:1.25rem}
+ .p-case li{grid-template-columns:145px minmax(0,1fr);gap:8px;font-size:0.875rem}
+}
+@media print{
+ #p-settings,#p-status,.p-add,#tool .t-act{display:none!important}
+ #tool .t-sec{break-inside:auto}
+ #tool .tb,.p-scroll{overflow:visible}
+ #tool .tb table{font-size:0.625rem}
+ #tool .tb td,#tool .tb th{padding:4px;white-space:normal}
+ #tool .tb tr,.p-line,.p-case li{break-inside:avoid}
+ #tool .tb input{font-size:0.625rem;min-height:0;padding:2px;border:0}
+ #tool .p-num,#tool .p-from,#tool .p-reason{width:auto;min-width:0}
+ .p-grid{--name:140px;min-width:0}
+ .p-name{position:static;font-size:0.75rem}
+ .p-calendar,.p-track svg,.p-key,.p-case i{print-color-adjust:exact}
+}
+.iso{display:block;width:100%;height:auto;overflow:visible}.iso path,.iso ellipse{stroke-linejoin:round}
+.p1{fill:var(--p1)}.p2{fill:var(--p2)}.p3{fill:var(--p3)}.s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}.b1{fill:var(--b1)}.b2{fill:var(--b2)}.b3{fill:var(--b3)}.r1{fill:var(--r1)}.r2{fill:var(--r2)}.r3{fill:var(--r3)}.c1{fill:var(--c1)}.c2{fill:var(--c2)}.c3{fill:var(--c3)}
+.fl{fill:var(--fl)}.cf{fill:var(--cf)}.ho{fill:none;stroke:var(--p1);stroke-width:1.4}.e2{fill:var(--c2)}.e3{fill:var(--c3)}.sh{fill:var(--sh)}.gl{fill:var(--gl)}
+.gr,.ln,.st,.tp,.fr,.hd,.rl{fill:none;stroke:var(--s3);stroke-width:1.3}.gr{stroke:var(--gr);stroke-width:1}.st{stroke:var(--b3);stroke-width:2.8;stroke-linecap:round}.tp{stroke:var(--b2);stroke-width:3.2;stroke-linecap:round}.fr{stroke:var(--p1);stroke-width:2.2}.hd{stroke:var(--p1);stroke-width:4;stroke-linecap:round}.rl{stroke:var(--r3)}
+.co,.cw,.hw,.wi,.dm{fill:none;stroke:var(--hot);stroke-width:3.6;stroke-linecap:round}.cw{stroke:var(--cold);stroke-width:5.5}.hw{stroke:var(--hot2);stroke-width:5.5}.wi{stroke:var(--ink0);stroke-width:2.8;stroke-dasharray:3 5}.bx{fill:#fff;stroke:var(--ink0);stroke-width:2.2}.dr{fill:var(--cold)}.dm{stroke:var(--cold);stroke-width:3}.dt{fill:var(--cold);font-size:30px;font-weight:750;text-anchor:middle}.sp{fill:var(--cold);fill-opacity:.16;stroke:var(--cold);stroke-width:3;stroke-dasharray:9 7}</style><noscript><style>#look,#memoOpen,.tools,.filters,.buttons,.sounds,.seek,.tries,.step1 .where,#tools,#more,#peeler,.seam,.mine,.needjs,button[data-way-set],a[href$="#tools"],a[href$="#find"]{display:none!important}#refs[hidden],#db[hidden]{display:block!important}.view{scroll-margin-top:0!important}@media(width < 1100px){.bar5{grid-template-columns:repeat(2,1fr)}}</style></noscript><link rel="canonical" href="https://simon-yhkim.github.io/Home-interior/wiki/plan.html"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="InteriorWiki"><meta property="og:title" content="공사 일정 · InteriorWiki"><meta property="og:description" content="평형과 공정을 고르면 착공부터 입주까지 날짜를 잡고, 자재를 언제까지 주문할지 알려 줍니다."><meta property="og:url" content="https://simon-yhkim.github.io/Home-interior/wiki/plan.html"><meta property="og:image" content="https://simon-yhkim.github.io/Home-interior/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>.shot.gone{background:var(--soft)}.shot.gone figcaption{padding:14px 16px}.shot.gone small a{display:inline-flex;align-items:center;min-height:44px;font-size:15px;white-space:nowrap}@media(max-width:700px){:has(>.shot.gone){grid-template-columns:1fr!important}}
+.th{display:block;aspect-ratio:16/9;background:#fff no-repeat;background-size:100% auto;border:1px solid var(--line)}.card0{border-top:1px solid var(--line)}</style></head><body><a class="skip" href="#tool">표로 가기</a><header class="top"><div class="wrap"><a id="sideOpen" data-side-open href="#menu" aria-label="메뉴 열기" aria-controls="side"><svg class="ic-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a><a class="logo" href="../index.html" aria-label="InteriorWiki 첫 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20v18H2z" fill="var(--ink)"/><path d="M12 3h10v18H12z" fill="var(--hot)"/><path d="M14.6 21V8.4h4.8V3" fill="none" stroke="var(--bg)" stroke-width="2"/></svg><span>InteriorWiki</span></a><button type="button" class="go needjs" data-find-open aria-haspopup="dialog" aria-keyshortcuts="Control+k /"><svg class="ic-seek" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.9 4.9"/></svg>찾기<kbd>Ctrl K</kbd></button><div class="acts"><select id="way" class="needjs" aria-label="공사 방식"><option value="">전체 보기</option><option value="turn">턴키</option><option value="self">셀프·반셀프</option></select><button type="button" id="look" aria-pressed="false" aria-label="어두운 화면"><svg class="ic-look" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path class="half" d="M12 4a8 8 0 0 1 0 16z"/></svg></button></div></div></header><nav class="side" id="side" aria-label="메뉴"><div class="sidehead needjs"><input type="search" id="sideQuery" aria-label="메뉴에서 찾기" placeholder="메뉴에서 찾기"><button type="button" id="sideClose">닫기</button></div><p id="sideCount" class="sub needjs" role="status"></p><details><summary>1단계 · 계획·계약</summary><div><a href="step-way.html">진행 방식 정하기</a><a href="step-self.html">반셀프로 할 때</a><a href="step-wish.html">시안과 예산</a><a href="step-quote.html">미팅과 견적 비교</a><a href="step-contract.html">계약과 대금</a><a href="step-permit.html">신고와 이웃 동의</a><a href="step-calendar.html">전체 일정 잡기</a></div></details><details><summary>2단계 · 실측</summary><div><a href="step-m-common.html">집 전체 재기</a><a href="step-m-entrance.html">현관 재기</a><a href="step-m-living.html">거실 재기</a><a href="step-m-kitchen.html">주방 재기</a><a href="step-m-bath.html">욕실 재기</a><a href="step-m-bedroom.html">침실·옷방 재기</a><a href="step-m-laundry.html">세탁실·발코니 재기</a><a href="step-m-study.html">아이방·서재 재기</a></div></details><details><summary>3단계 · 설계</summary><div><a href="step-d-entrance.html">현관·복도 설계</a><a href="step-d-living.html">거실 설계</a><a href="step-d-kitchen.html">주방·식당 설계</a><a href="step-d-bath.html">욕실 설계</a><a href="step-d-bedroom.html">침실·옷방 설계</a><a href="step-d-study.html">아이방·서재 설계</a><a href="step-d-laundry.html">세탁실·발코니 설계</a><a href="step-d-storage.html">수납 설계</a><a href="step-d-light.html">조명 계획</a><a href="step-d-power.html">콘센트·스위치 자리</a><a href="step-d-color.html">색과 마감 조합</a><a href="step-d-air.html">환기·냉난방 계획</a></div></details><details><summary>4단계 · 자재·구매</summary><div><a href="step-b-meet.html">자재 고르기와 자재 미팅</a><a href="step-b-tile.html">타일 고르기</a><a href="step-b-floor.html">바닥재 고르기</a><a href="step-b-wall.html">벽지·필름·도료 고르기</a><a href="step-b-bath.html">도기·수전 고르기</a><a href="step-b-light.html">조명·스위치 고르기</a><a href="step-b-appliance.html">가전 고르기</a><a href="step-b-door.html">문·손잡이·철물 고르기</a><a href="step-b-furniture.html">가구·상판 자재 고르기</a><a href="step-b-order.html">발주와 입고 순서</a><a href="step-b-carry.html">양중과 검수</a></div></details><details><summary>5단계 · 철거</summary><div><a href="step-x-plan.html">철거 준비</a><a href="step-x-main.html">일반 철거</a><a href="step-x-floor.html">마루·바닥 철거</a><a href="step-x-after.html">철거 뒤 다시 재기</a></div></details><details><summary>6단계 · 시공</summary><div><a href="step-w-hand.html">공정 사이 넘기기</a><a href="step-w-plumb.html">설비·배관·보일러</a><a href="step-w-aircon.html">시스템 에어컨</a><a href="step-w-elec.html">전기·통신 입선</a><a href="step-w-window.html">창호</a><a href="step-w-insul.html">단열·결로</a><a href="step-w-wood.html">목공</a><a href="step-w-proof.html">방수</a><a href="step-w-tile.html">타일 붙이기</a><a href="step-w-film.html">필름과 도어락</a><a href="step-w-sanit.html">도기·수전 달기</a><a href="step-w-coat.html">탄성코트</a><a href="step-w-floor.html">마루·바닥 깔기</a><a href="step-w-cabinet.html">가구 달기</a><a href="step-w-top.html">주방 상판·싱크</a><a href="step-w-paper.html">도배</a><a href="step-w-paint.html">도장</a><a href="step-w-door.html">중문·유리·문 달기</a><a href="step-w-light.html">조명·에어컨 마감</a></div></details><details><summary>7단계 · 청소·반입</summary><div><a href="step-f-clean.html">입주 청소</a><a href="step-f-seal.html">실리콘</a><a href="step-f-in.html">가전·가구 들이기</a><a href="step-f-curtain.html">커튼·블라인드</a><a href="step-f-last.html">현장 마감과 2차 청소</a></div></details><details><summary>8단계 · 입주·관리</summary><div><a href="step-l-check.html">준공 점검</a><a href="step-l-defect.html">하자 접수와 보수</a><a href="step-l-care.html">청소와 관리</a><a href="step-l-later.html">살면서 바꾸기</a></div></details><a href="topics.html">전체 순서</a><section data-group="고를 때"><h2>고를 때</h2><a href="start.html" data-note="집 상태와 생활 습관 확인">우리 집 사전 조사</a><a href="works.html" data-note="공사 범위와 우선순위 정리">꼭 할 공사와 생략할 공사</a><a href="pick-material.html" data-note="가격과 관리 방법 비교">자재 비교</a><a href="pick-appliance.html" data-note="제품과 설치 조건 비교">가전 비교</a><a href="pick-method.html" data-note="공법별 차이와 주의할 점">시공 방법 비교</a><a href="debate.html" data-note="선택에 따라 달라지는 점">의견이 갈리는 공사</a><a href="outlets.html" data-note="위치와 개수 확인">가전별 콘센트와 스위치</a><a href="fixes.html" data-note="공사 중 생긴 문제와 해결 방법">막힌 곳을 푼 사례</a><a href="guide-wall.html" data-note="벽을 헐기 전에 확인할 순서">내력벽 확인하기</a><a href="guide-drop.html" data-note="천장 높이와 에어컨 자리">단내림 이해하기</a></section><section data-group="도구"><h2>도구</h2><a href="measure.html" data-note="방마다 잰 치수 기록">방별 실측표</a><a href="plan.html" aria-current="page" data-note="공사 순서와 날짜 정리">공사 일정</a><a href="materials.html" data-note="필요한 자재 수량 계산">자재 산출기</a><a href="check.html" data-note="집을 돌아보고 업체 답 받기">잔금 전 확인표</a><a href="gear.html" data-note="가전과 부속품 확인">가전 점검표</a><a href="../index.html#tools" data-note="가전 설치 공간과 견적 확인">설치 폭과 견적 비교</a></section><section data-group="공간"><h2>공간</h2><a href="room-entrance.html">현관</a><a href="room-kitchen.html">주방</a><a href="room-living.html">거실</a><a href="room-bath.html">욕실</a><a href="room-bedroom.html">침실·옷방</a><a href="room-study.html">아이방·서재</a><a href="room-laundry.html">세탁실·발코니</a></section><section data-group="자료"><h2>자료</h2><a href="cases.html" data-note="집마다 다른 선택 비교">사례 비교</a><a href="terms.html" data-note="공사 용어를 쉬운 말로 설명">낱말 풀이</a><a href="../index.html#refs" data-note="연구와 공식 자료 확인">논문과 공식 자료</a></section></nav><nav class="bar5" aria-label="빠른 메뉴"><a href="../index.html#guide"><svg class="ic-home" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7V20h-6v-5.5h-5V20h-6z"/></svg><span>집</span></a><a href="#menu" data-side-open aria-controls="side"><svg class="ic-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>메뉴</span></a><button type="button" class="needjs" data-find-open aria-haspopup="dialog"><svg class="ic-seek" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.9 4.9"/></svg><span>찾기</span></button><button type="button" id="memoOpen"><svg class="ic-memo" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.5 8.5h7M8.5 12h4"/></svg><span>메모</span><i></i></button></nav><main class="wrap" id="tool">
+      <nav class="crumb" aria-label="현재 위치"><a href="../index.html">집</a><i aria-hidden="true">›</i><span aria-current="page">공사 일정</span></nav>
+      <h1>공사 일정 산출기</h1>
+      <p class="lede">할 공정과 쉬는 날을 고르면 공사 기간과 미리 준비할 날짜를 계산합니다.
+        착공일이나 입주일을 기준으로 일정을 잡을 수 있습니다.</p>
+
+      <div class="needjs">
+        <div class="sum" aria-live="polite" aria-atomic="true"><div><small>착공일</small><b id="p-sum-start">계산 전</b></div><div><small>공사가 끝나는 날</small><b id="p-sum-end">계산 전</b></div><div><small>입주할 수 있는 날</small><b id="p-sum-move">계산 전</b></div><div><small>공사 기간</small><b id="p-sum-total">계산 전</b></div><div><small>일하는 날</small><b id="p-sum-work">계산 전</b></div></div>
+        <p id="p-status" class="notice" role="status"></p>
+        <div id="p-warnings" class="warn1" hidden></div>
+        <div class="t-act">
+          <button type="button" class="needjs major" id="p-csv">일정 CSV 내려받기</button>
+          <button type="button" class="needjs" id="p-pre-csv">미리 할 일 CSV 내려받기</button>
+          <button type="button" class="needjs" id="p-print">인쇄</button>
+        </div>
+      </div>
+
+      <div class="needjs" id="p-settings">
+        <section class="t-sec">
+          <h2>공사 조건</h2>
+          <div class="fields">
+            <label class="fd">평형
+              <select data-field="size"><option value="0">20평대 이하 (0.85배)</option><option value="1" selected>30평대 (1배)</option><option value="2">40평대 (1.2배)</option><option value="3">50평대 이상 (1.4배)</option></select>
+            </label>
+            <label class="fd">진행 방식
+              <select data-field="mode">
+                <option value="turnkey">턴키로 맡김</option>
+                <option value="direct">직접 부름</option>
+              </select>
+            </label>
+            <label class="fd">날짜 기준
+              <select data-field="base">
+                <option value="start">착공일</option>
+                <option value="move">입주일</option>
+              </select>
+            </label>
+            <div class="fd">
+          <label for="p-date">기준 날짜</label>
+          <input id="p-date" type="date" min="1900-01-01" max="2100-12-31" data-field="date" data-key=""
+            value="" aria-describedby="p-date-error">
+          <small class="p-error" id="p-date-error"></small>
+        </div>
+            <div class="fd">
+          <label for="p-spare">입주 전 여유일</label>
+          <input id="p-spare" type="text" inputmode="numeric" autocomplete="off" data-field="spare" data-key=""
+            value="7" aria-describedby="p-spare-error">
+          <small class="p-error" id="p-spare-error"></small>
+        </div>
+          </div>
+          <p class="t-note">공사가 끝난 다음 날부터 여유일을 비우고 그다음 날 입주합니다.</p>
+          <div class="chk">
+            <label><input type="checkbox" data-field="expand" data-key="">확장이나 벽 철거를 합니다</label>
+            <label><input type="checkbox" data-field="single" data-key="" checked>한 번에 한 공정만 합니다</label>
+          </div>
+          <p class="t-note">다른 공정과 함께 할 수 있는 작업은 같은 날에 배치합니다.</p>
+          <details>
+            <summary>할 공정 고르기 <span class="count" id="p-count"></span></summary>
+            <h3>철거</h3><div class="chk"><label><input type="checkbox" data-field="on" data-key="demo" checked>일반 철거</label><label><input type="checkbox" data-field="on" data-key="demofloor" checked>마루 철거</label><label><input type="checkbox" data-field="on" data-key="again" checked>철거 뒤 다시 재기</label></div><h3>바탕</h3><div class="chk"><label><input type="checkbox" data-field="on" data-key="window">창호 교체</label><label><input type="checkbox" data-field="on" data-key="plumb">설비·난방 배관</label><label><input type="checkbox" data-field="on" data-key="screed">바닥 미장</label><label><input type="checkbox" data-field="on" data-key="aircon" checked>에어컨 배관</label><label><input type="checkbox" data-field="on" data-key="elec" checked>전기·통신 입선</label><label><input type="checkbox" data-field="on" data-key="wood" checked>목공</label><label><input type="checkbox" data-field="on" data-key="proof" checked>욕실 방수</label></div><h3>마감</h3><div class="chk"><label><input type="checkbox" data-field="on" data-key="tile" checked>타일</label><label><input type="checkbox" data-field="on" data-key="film" checked>인테리어 필름</label><label><input type="checkbox" data-field="on" data-key="paint">도장</label><label><input type="checkbox" data-field="on" data-key="sanit" checked>도기·수전 달기</label><label><input type="checkbox" data-field="on" data-key="coat" checked>탄성코트</label><label><input type="checkbox" data-field="on" data-key="floor" checked>마루·바닥재</label><label><input type="checkbox" data-field="on" data-key="cabinet" checked>주방·붙박이 가구</label><label><input type="checkbox" data-field="on" data-key="top" checked>주방 상판</label><label><input type="checkbox" data-field="on" data-key="paper" checked>도배</label><label><input type="checkbox" data-field="on" data-key="door">중문·문짝</label><label><input type="checkbox" data-field="on" data-key="light" checked>조명·스위치·에어컨 마감</label></div><h3>마무리</h3><div class="chk"><label><input type="checkbox" data-field="on" data-key="clean" checked>입주 청소</label><label><input type="checkbox" data-field="on" data-key="seal" checked>실리콘</label><label><input type="checkbox" data-field="on" data-key="goods" checked>가전·가구 들이기</label><label><input type="checkbox" data-field="on" data-key="curtain" checked>커튼·블라인드 달기</label><label><input type="checkbox" data-field="on" data-key="last" checked>현장 마감</label><label><input type="checkbox" data-field="on" data-key="clean2" checked>2차 청소와 정리</label></div>
+          </details>
+        </section>
+
+        <section class="t-sec">
+          <h2>쉬는 날</h2>
+          <div class="chk">
+            <label><input type="checkbox" data-field="sat" data-key="" checked>토요일</label>
+            <label><input type="checkbox" data-field="sun" data-key="" checked>일요일</label>
+            <label><input type="checkbox" data-field="holiday" data-key="" checked>공휴일</label>
+          </div>
+          <div class="chk">
+            <label><input type="checkbox" data-field="quiet" data-key="">주말과 공휴일에 소리가 작은 작업은 합니다</label>
+          </div>
+          <div class="p-add">
+            <div class="fd">
+          <label for="p-extraDate">직접 넣는 쉬는 날</label>
+          <input id="p-extraDate" type="date" min="1900-01-01" max="2100-12-31" data-field="extraDate" data-key=""
+            value="" aria-describedby="p-extraDate-error">
+          <small class="p-error" id="p-extraDate-error"></small>
+        </div>
+            <button type="button" id="p-add" class="needjs">쉬는 날 더하기</button>
+          </div>
+          <div class="t-act" id="p-extra"></div>
+          <p class="t-note">직접 넣은 날에는 모든 공정을 쉽니다.</p>
+        </section>
+      </div>
+      <p class="t-note">2027년 공휴일은 2026년 12월에 알려진 날짜입니다. 설날처럼 해마다 바뀌는 2028년부터의 공휴일은 직접 넣어 주세요.</p>
+
+      <section class="t-sec">
+        <h2>공정별 일정</h2>
+        <p class="sub">기본 일수는 실제 공사 한 집과 시공자 설명에서 가져왔고, 근거가 없는 것은 예시로 잡았습니다.
+          평형에 따른 비율도 예시입니다. 업체가 준 공정표의 날짜로 바꿔 쓰세요.</p>
+        <div class="needjs" id="p-chart">
+          <div class="p-key">
+            <span><i aria-hidden="true"></i>일반 작업</span>
+            <span><svg aria-hidden="true" width="28" height="13">
+              <defs>
+                <pattern id="p-hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="var(--a)"/>
+                  <path d="M-1 1L1 -1M0 6L6 0M5 7L7 5" fill="none"
+                    stroke="var(--paper)" stroke-width="1.5"/>
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)"/>
+            </svg>큰 소리</span>
+            <span><i class="p-rest" aria-hidden="true"></i>쉬는 날</span>
+          </div>
+          <div class="p-scroll" tabindex="0" role="region" aria-label="공정별 일정 막대. 좁은 화면에서는 옆으로 밉니다.">
+            <div class="p-grid" id="p-grid">
+              <svg class="p-calendar" id="p-calendar" aria-hidden="true" preserveAspectRatio="none">
+                <path id="p-bands" fill="var(--soft)"></path>
+                <path id="p-weeks" fill="none" stroke="var(--line)" vector-effect="non-scaling-stroke"></path>
+              </svg>
+              <div class="p-line">
+                <span class="p-name">공정</span><div id="p-axis" class="p-axis"></div>
+              </div>
+              <div class="p-line" id="p-bar-demo">
+          <a class="p-name" href="step-x-main.html">일반 철거</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-demo" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-demo)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-demofloor">
+          <a class="p-name" href="step-x-floor.html">마루 철거</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-demofloor" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-demofloor)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-again">
+          <a class="p-name" href="step-x-after.html">철거 뒤 다시 재기</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-again" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-again)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-window">
+          <a class="p-name" href="step-w-window.html">창호 교체</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-window" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-window)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-plumb">
+          <a class="p-name" href="step-w-plumb.html">설비·난방 배관</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-plumb" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-plumb)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-screed">
+          <a class="p-name" href="step-w-plumb.html">바닥 미장</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-screed" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-screed)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-aircon">
+          <a class="p-name" href="step-w-aircon.html">에어컨 배관</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-aircon" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-aircon)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-elec">
+          <a class="p-name" href="step-w-elec.html">전기·통신 입선</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-elec" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-elec)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-wood">
+          <a class="p-name" href="step-w-wood.html">목공</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-wood" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-wood)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-proof">
+          <a class="p-name" href="step-w-proof.html">욕실 방수</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-proof" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-proof)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-tile">
+          <a class="p-name" href="step-w-tile.html">타일</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-tile" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-tile)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-film">
+          <a class="p-name" href="step-w-film.html">인테리어 필름</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-film" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-film)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-paint">
+          <a class="p-name" href="step-w-paint.html">도장</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-paint" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-paint)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-sanit">
+          <a class="p-name" href="step-w-sanit.html">도기·수전 달기</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-sanit" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-sanit)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-coat">
+          <a class="p-name" href="step-w-coat.html">탄성코트</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-coat" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-coat)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-floor">
+          <a class="p-name" href="step-w-floor.html">마루·바닥재</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-floor" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-floor)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-cabinet">
+          <a class="p-name" href="step-w-cabinet.html">주방·붙박이 가구</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-cabinet" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-cabinet)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-top">
+          <a class="p-name" href="step-w-top.html">주방 상판</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-top" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-top)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-paper">
+          <a class="p-name" href="step-w-paper.html">도배</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-paper" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-paper)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-door">
+          <a class="p-name" href="step-w-door.html">중문·문짝</a>
+          <div class="p-track"><span class="p-sr">큰 소리</span><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-door" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="url(#p-hatch)" clip-path="url(#p-clip-door)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-light">
+          <a class="p-name" href="step-w-light.html">조명·스위치·에어컨 마감</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-light" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-light)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-clean">
+          <a class="p-name" href="step-f-clean.html">입주 청소</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-clean" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-clean)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-seal">
+          <a class="p-name" href="step-f-seal.html">실리콘</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-seal" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-seal)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-goods">
+          <a class="p-name" href="step-f-in.html">가전·가구 들이기</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-goods" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-goods)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-curtain">
+          <a class="p-name" href="step-f-curtain.html">커튼·블라인드 달기</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-curtain" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-curtain)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-last">
+          <a class="p-name" href="step-f-last.html">현장 마감</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-last" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-last)"/>
+            </svg>
+          </div>
+        </div><div class="p-line" id="p-bar-clean2">
+          <a class="p-name" href="step-f-last.html">2차 청소와 정리</a>
+          <div class="p-track"><small></small>
+            <svg aria-hidden="true">
+              <defs><clipPath id="p-clip-clean2" clipPathUnits="objectBoundingBox">
+                <path></path>
+              </clipPath></defs>
+              <rect width="100%" height="100%" fill="var(--a)" clip-path="url(#p-clip-clean2)"/>
+            </svg>
+          </div>
+        </div>
+            </div>
+          </div>
+        </div>
+
+        <details id="p-detail">
+          <summary>공정표 보기와 일수 고치기</summary>
+          <p class="t-note needjs">일수를 비우면 평형에 맞춘 기본 일수를 씁니다.
+            ‘이 날부터’를 비우면 앞 공정에 맞춰 날짜를 정합니다.
+            직접 정한 날짜가 쉬는 날이면 다음 작업일에 시작합니다.</p>
+          <div class="tb stack">
+            <table>
+              <thead><tr>
+                <th scope="col">공정</th>
+                <th scope="col" class="needjs">시작</th>
+                <th scope="col" class="needjs">끝</th>
+                <th scope="col">일수</th>
+                <th scope="col" class="needjs">이 날부터</th>
+                <th scope="col">근거와 까닭</th>
+                <th scope="col">끝날 때 볼 것</th>
+              </tr></thead>
+              <tbody><tr id="p-row-demo">
+          <td data-l="공정"><a class="" href="step-x-main.html">일반 철거</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-demo"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-demo"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>2일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-demo" class="p-sr">일반 철거 작업일</label>
+          <input id="p-days-demo" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="demo"
+            value="2" aria-describedby="p-days-demo-error">
+          <small class="p-error" id="p-days-demo-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-demo" class="p-sr">일반 철거 이 날부터</label>
+          <input id="p-from-demo" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="demo"
+            value="" aria-describedby="p-from-demo-error">
+          <small class="p-error" id="p-from-demo-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 이틀. 많이 뜯으면 3~4일을 잡으라는 설명도 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">뜯을 것과 남길 것 표시, 가스·물·전기 차단, 공용부 보양</td>
+        </tr><tr id="p-row-demofloor">
+          <td data-l="공정"><a class="" href="step-x-floor.html">마루 철거</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-demofloor"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-demofloor"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-demofloor" class="p-sr">마루 철거 작업일</label>
+          <input id="p-days-demofloor" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="demofloor"
+            value="1" aria-describedby="p-days-demofloor-error">
+          <small class="p-error" id="p-days-demofloor-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-demofloor" class="p-sr">마루 철거 이 날부터</label>
+          <input id="p-from-demofloor" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="demofloor"
+            value="" aria-describedby="p-from-demofloor-error">
+          <small class="p-error" id="p-from-demofloor-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 하루. 가구처럼 마루에 물린 것을 먼저 뜯습니다.</small></td>
+          <td data-l="끝날 때 볼 것">바닥 높낮이, 남은 본드, 난방 배관</td>
+        </tr><tr id="p-row-again">
+          <td data-l="공정"><a class="" href="step-x-after.html">철거 뒤 다시 재기</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-again"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-again"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-again" class="p-sr">철거 뒤 다시 재기 작업일</label>
+          <input id="p-days-again" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="again"
+            value="1" aria-describedby="p-days-again-error">
+          <small class="p-error" id="p-days-again-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-again" class="p-sr">철거 뒤 다시 재기 이 날부터</label>
+          <input id="p-from-again" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="again"
+            value="" aria-describedby="p-from-again-error">
+          <small class="p-error" id="p-from-again-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">예시</td>
+          <td data-l="끝날 때 볼 것">드러난 벽과 배관을 보고 도면과 견적 고치기</td>
+        </tr><tr id="p-row-window">
+          <td data-l="공정"><a class="" href="step-w-window.html">창호 교체</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-window"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-window"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>2일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-window" class="p-sr">창호 교체 작업일</label>
+          <input id="p-days-window" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="window"
+            value="2" aria-describedby="p-days-window-error">
+          <small class="p-error" id="p-days-window-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-window" class="p-sr">창호 교체 이 날부터</label>
+          <input id="p-from-window" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="window"
+            value="" aria-describedby="p-from-window-error">
+          <small class="p-error" id="p-from-window-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">예시</td>
+          <td data-l="끝날 때 볼 것">창틀 수평, 둘레 빈틈, 물 새는 곳</td>
+        </tr><tr id="p-row-plumb">
+          <td data-l="공정"><a class="" href="step-w-plumb.html">설비·난방 배관</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-plumb"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-plumb"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>2일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-plumb" class="p-sr">설비·난방 배관 작업일</label>
+          <input id="p-days-plumb" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="plumb"
+            value="2" aria-describedby="p-days-plumb-error">
+          <small class="p-error" id="p-days-plumb-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-plumb" class="p-sr">설비·난방 배관 이 날부터</label>
+          <input id="p-from-plumb" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="plumb"
+            value="" aria-describedby="p-from-plumb-error">
+          <small class="p-error" id="p-from-plumb-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">시공자 설명<small>욕실 설비와 방수에 2~3일이 든다는 설명이 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">배관 위치 사진, 물 새는지 시험</td>
+        </tr><tr id="p-row-screed">
+          <td data-l="공정"><a class="" href="step-w-plumb.html">바닥 미장</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-screed"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-screed"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-screed" class="p-sr">바닥 미장 작업일</label>
+          <input id="p-days-screed" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="screed"
+            value="1" aria-describedby="p-days-screed-error">
+          <small class="p-error" id="p-days-screed-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-screed" class="p-sr">바닥 미장 이 날부터</label>
+          <input id="p-from-screed" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="screed"
+            value="" aria-describedby="p-from-screed-error">
+          <small class="p-error" id="p-from-screed-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">예시</td>
+          <td data-l="끝날 때 볼 것">다 마를 때까지 밟지 않기. 양생 뒤 높낮이 재기</td>
+        </tr><tr id="p-row-aircon">
+          <td data-l="공정"><a class="" href="step-w-aircon.html">에어컨 배관</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-aircon"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-aircon"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-aircon" class="p-sr">에어컨 배관 작업일</label>
+          <input id="p-days-aircon" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="aircon"
+            value="1" aria-describedby="p-days-aircon-error">
+          <small class="p-error" id="p-days-aircon-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-aircon" class="p-sr">에어컨 배관 이 날부터</label>
+          <input id="p-from-aircon" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="aircon"
+            value="" aria-describedby="p-from-aircon-error">
+          <small class="p-error" id="p-from-aircon-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 목공 전에 하루.</small></td>
+          <td data-l="끝날 때 볼 것">배수 기울기와 물 흘려 보기, 실내기 자리</td>
+        </tr><tr id="p-row-elec">
+          <td data-l="공정"><a class="" href="step-w-elec.html">전기·통신 입선</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-elec"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-elec"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-elec" class="p-sr">전기·통신 입선 작업일</label>
+          <input id="p-days-elec" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="elec"
+            value="1" aria-describedby="p-days-elec-error">
+          <small class="p-error" id="p-days-elec-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-elec" class="p-sr">전기·통신 입선 이 날부터</label>
+          <input id="p-from-elec" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="elec"
+            value="" aria-describedby="p-from-elec-error">
+          <small class="p-error" id="p-from-elec-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 하루.</small></td>
+          <td data-l="끝날 때 볼 것">콘센트와 스위치 위치, 덮기 전 사진</td>
+        </tr><tr id="p-row-wood">
+          <td data-l="공정"><a class="" href="step-w-wood.html">목공</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-wood"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-wood"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>3일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-wood" class="p-sr">목공 작업일</label>
+          <input id="p-days-wood" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="wood"
+            value="3" aria-describedby="p-days-wood-error">
+          <small class="p-error" id="p-days-wood-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-wood" class="p-sr">목공 이 날부터</label>
+          <input id="p-from-wood" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="wood"
+            value="" aria-describedby="p-from-wood-error">
+          <small class="p-error" id="p-from-wood-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 사흘. 가벽과 천장이 늘면 더 걸립니다.</small></td>
+          <td data-l="끝날 때 볼 것">보강 자리, 커튼박스 폭, 문틀 수직</td>
+        </tr><tr id="p-row-proof">
+          <td data-l="공정"><a class="" href="step-w-proof.html">욕실 방수</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-proof"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-proof"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>2일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-proof" class="p-sr">욕실 방수 작업일</label>
+          <input id="p-days-proof" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="proof"
+            value="2" aria-describedby="p-days-proof-error">
+          <small class="p-error" id="p-days-proof-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-proof" class="p-sr">욕실 방수 이 날부터</label>
+          <input id="p-from-proof" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="proof"
+            value="" aria-describedby="p-from-proof-error">
+          <small class="p-error" id="p-from-proof-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 목공을 하는 동안 직접 했습니다. 마르는 시간은 제품 설명서를 보세요.</small></td>
+          <td data-l="끝날 때 볼 것">모서리와 배수구 둘레, 물 채우기 시험</td>
+        </tr><tr id="p-row-tile">
+          <td data-l="공정"><a class="" href="step-w-tile.html">타일</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-tile"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-tile"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>4일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-tile" class="p-sr">타일 작업일</label>
+          <input id="p-days-tile" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="tile"
+            value="4" aria-describedby="p-days-tile-error">
+          <small class="p-error" id="p-days-tile-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-tile" class="p-sr">타일 이 날부터</label>
+          <input id="p-from-tile" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="tile"
+            value="" aria-describedby="p-from-tile-error">
+          <small class="p-error" id="p-from-tile-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 나흘. 바닥 타일만 4일 이상 걸린다는 설명도 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">물이 배수구로 흐르는지, 빈 소리, 줄눈</td>
+        </tr><tr id="p-row-film">
+          <td data-l="공정"><a class="" href="step-w-film.html">인테리어 필름</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-film"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-film"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>2일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-film" class="p-sr">인테리어 필름 작업일</label>
+          <input id="p-days-film" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="film"
+            value="2" aria-describedby="p-days-film-error">
+          <small class="p-error" id="p-days-film-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-film" class="p-sr">인테리어 필름 이 날부터</label>
+          <input id="p-from-film" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="film"
+            value="" aria-describedby="p-from-film-error">
+          <small class="p-error" id="p-from-film-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 이틀. 기존 몰딩을 살리면 2~3일이라는 설명도 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">모서리 들뜸, 이음 자리. 문짝 필름이 끝난 뒤 도어락 달기</td>
+        </tr><tr id="p-row-paint">
+          <td data-l="공정"><a class="" href="step-w-paint.html">도장</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-paint"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-paint"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>9일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-paint" class="p-sr">도장 작업일</label>
+          <input id="p-days-paint" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="paint"
+            value="9" aria-describedby="p-days-paint-error">
+          <small class="p-error" id="p-days-paint-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-paint" class="p-sr">도장 이 날부터</label>
+          <input id="p-from-paint" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="paint"
+            value="" aria-describedby="p-from-paint-error">
+          <small class="p-error" id="p-from-paint-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">시공자 설명<small>30평대는 도장에만 9~10일이 걸린다는 설명이 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">퍼티 자국, 빛을 비스듬히 비춰 보기</td>
+        </tr><tr id="p-row-sanit">
+          <td data-l="공정"><a class="" href="step-w-sanit.html">도기·수전 달기</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-sanit"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-sanit"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-sanit" class="p-sr">도기·수전 달기 작업일</label>
+          <input id="p-days-sanit" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="sanit"
+            value="1" aria-describedby="p-days-sanit-error">
+          <small class="p-error" id="p-days-sanit-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-sanit" class="p-sr">도기·수전 달기 이 날부터</label>
+          <input id="p-from-sanit" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="sanit"
+            value="" aria-describedby="p-from-sanit-error">
+          <small class="p-error" id="p-from-sanit-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 하루.</small></td>
+          <td data-l="끝날 때 볼 것">물 틀고 내려 보기, 흔들림</td>
+        </tr><tr id="p-row-coat">
+          <td data-l="공정"><a class="" href="step-w-coat.html">탄성코트</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-coat"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-coat"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-coat" class="p-sr">탄성코트 작업일</label>
+          <input id="p-days-coat" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="coat"
+            value="1" aria-describedby="p-days-coat-error">
+          <small class="p-error" id="p-days-coat-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-coat" class="p-sr">탄성코트 이 날부터</label>
+          <input id="p-from-coat" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="coat"
+            value="" aria-describedby="p-from-coat-error">
+          <small class="p-error" id="p-from-coat-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 도기를 다는 날 함께 했습니다.</small></td>
+          <td data-l="끝날 때 볼 것">곰팡이와 젖은 곳을 먼저 처리했는지</td>
+        </tr><tr id="p-row-floor">
+          <td data-l="공정"><a class="" href="step-w-floor.html">마루·바닥재</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-floor"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-floor"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-floor" class="p-sr">마루·바닥재 작업일</label>
+          <input id="p-days-floor" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="floor"
+            value="1" aria-describedby="p-days-floor-error">
+          <small class="p-error" id="p-days-floor-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-floor" class="p-sr">마루·바닥재 이 날부터</label>
+          <input id="p-from-floor" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="floor"
+            value="" aria-describedby="p-from-floor-error">
+          <small class="p-error" id="p-from-floor-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 하루. 마루는 주로 하루에 깐다는 설명도 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">바탕이 말랐는지, 높낮이, 문이 걸리는지</td>
+        </tr><tr id="p-row-cabinet">
+          <td data-l="공정"><a class="" href="step-w-cabinet.html">주방·붙박이 가구</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-cabinet"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-cabinet"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>2일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-cabinet" class="p-sr">주방·붙박이 가구 작업일</label>
+          <input id="p-days-cabinet" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="cabinet"
+            value="2" aria-describedby="p-days-cabinet-error">
+          <small class="p-error" id="p-days-cabinet-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-cabinet" class="p-sr">주방·붙박이 가구 이 날부터</label>
+          <input id="p-from-cabinet" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="cabinet"
+            value="" aria-describedby="p-from-cabinet-error">
+          <small class="p-error" id="p-from-cabinet-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 이틀.</small></td>
+          <td data-l="끝날 때 볼 것">가전 자리의 폭과 깊이, 문 여닫기</td>
+        </tr><tr id="p-row-top">
+          <td data-l="공정"><a class="" href="step-w-top.html">주방 상판</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-top"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-top"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-top" class="p-sr">주방 상판 작업일</label>
+          <input id="p-days-top" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="top"
+            value="1" aria-describedby="p-days-top-error">
+          <small class="p-error" id="p-days-top-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-top" class="p-sr">주방 상판 이 날부터</label>
+          <input id="p-from-top" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="top"
+            value="" aria-describedby="p-from-top-error">
+          <small class="p-error" id="p-from-top-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 가구를 단 지 나흘 뒤에 상판이 들어왔습니다. 제작 기간은 업체마다 다릅니다.</small></td>
+          <td data-l="끝날 때 볼 것">구멍 위치, 이음 자리, 싱크볼에 물 채우기</td>
+        </tr><tr id="p-row-paper">
+          <td data-l="공정"><a class="" href="step-w-paper.html">도배</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-paper"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-paper"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>3일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-paper" class="p-sr">도배 작업일</label>
+          <input id="p-days-paper" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="paper"
+            value="3" aria-describedby="p-days-paper-error">
+          <small class="p-error" id="p-days-paper-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-paper" class="p-sr">도배 이 날부터</label>
+          <input id="p-from-paper" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="paper"
+            value="" aria-describedby="p-from-paper-error">
+          <small class="p-error" id="p-from-paper-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 밑작업과 초벌에 이틀, 정벌에 하루. 30평대에 3일쯤이라는 설명도 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">이음과 들뜸. 창을 닫고 천천히 말리기</td>
+        </tr><tr id="p-row-door">
+          <td data-l="공정"><a class="" href="step-w-door.html">중문·문짝</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-door"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-door"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-door" class="p-sr">중문·문짝 작업일</label>
+          <input id="p-days-door" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="door"
+            value="1" aria-describedby="p-days-door-error">
+          <small class="p-error" id="p-days-door-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-door" class="p-sr">중문·문짝 이 날부터</label>
+          <input id="p-from-door" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="door"
+            value="" aria-describedby="p-from-door-error">
+          <small class="p-error" id="p-from-door-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">시공자 설명<small>문짝은 마지막에 하루를 잡아 한꺼번에 단다는 설명이 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">끝까지 여닫기, 바닥에 끌리는지</td>
+        </tr><tr id="p-row-light">
+          <td data-l="공정"><a class="" href="step-w-light.html">조명·스위치·에어컨 마감</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-light"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-light"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-light" class="p-sr">조명·스위치·에어컨 마감 작업일</label>
+          <input id="p-days-light" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="light"
+            value="1" aria-describedby="p-days-light-error">
+          <small class="p-error" id="p-days-light-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-light" class="p-sr">조명·스위치·에어컨 마감 이 날부터</label>
+          <input id="p-from-light" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="light"
+            value="" aria-describedby="p-from-light-error">
+          <small class="p-error" id="p-from-light-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 하루. 이틀을 잡는 업체도 있습니다.</small></td>
+          <td data-l="끝날 때 볼 것">등마다 켜 보기, 에어컨 물 흘려 보기</td>
+        </tr><tr id="p-row-clean">
+          <td data-l="공정"><a class="" href="step-f-clean.html">입주 청소</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-clean"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-clean"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-clean" class="p-sr">입주 청소 작업일</label>
+          <input id="p-days-clean" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="clean"
+            value="1" aria-describedby="p-days-clean-error">
+          <small class="p-error" id="p-days-clean-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-clean" class="p-sr">입주 청소 이 날부터</label>
+          <input id="p-from-clean" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="clean"
+            value="" aria-describedby="p-from-clean-error">
+          <small class="p-error" id="p-from-clean-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>먼지 나는 일을 모두 끝낸 뒤에 잡습니다.</small></td>
+          <td data-l="끝날 때 볼 것">청소하는 날에는 다른 공사를 잡지 않기</td>
+        </tr><tr id="p-row-seal">
+          <td data-l="공정"><a class="" href="step-f-seal.html">실리콘</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-seal"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-seal"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-seal" class="p-sr">실리콘 작업일</label>
+          <input id="p-days-seal" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="seal"
+            value="1" aria-describedby="p-days-seal-error">
+          <small class="p-error" id="p-days-seal-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-seal" class="p-sr">실리콘 이 날부터</label>
+          <input id="p-from-seal" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="seal"
+            value="" aria-describedby="p-from-seal-error">
+          <small class="p-error" id="p-from-seal-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 청소한 다음 날 했습니다.</small></td>
+          <td data-l="끝날 때 볼 것">굳을 때까지 물 쓰지 않기</td>
+        </tr><tr id="p-row-goods">
+          <td data-l="공정"><a class="" href="step-f-in.html">가전·가구 들이기</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-goods"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-goods"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-goods" class="p-sr">가전·가구 들이기 작업일</label>
+          <input id="p-days-goods" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="goods"
+            value="1" aria-describedby="p-days-goods-error">
+          <small class="p-error" id="p-days-goods-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-goods" class="p-sr">가전·가구 들이기 이 날부터</label>
+          <input id="p-from-goods" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="goods"
+            value="" aria-describedby="p-from-goods-error">
+          <small class="p-error" id="p-from-goods-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 실리콘을 친 다음 날 들였습니다.</small></td>
+          <td data-l="끝날 때 볼 것">포장 폭과 문 폭, 바닥 보양</td>
+        </tr><tr id="p-row-curtain">
+          <td data-l="공정"><a class="" href="step-f-curtain.html">커튼·블라인드 달기</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-curtain"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-curtain"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-curtain" class="p-sr">커튼·블라인드 달기 작업일</label>
+          <input id="p-days-curtain" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="curtain"
+            value="1" aria-describedby="p-days-curtain-error">
+          <small class="p-error" id="p-days-curtain-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-curtain" class="p-sr">커튼·블라인드 달기 이 날부터</label>
+          <input id="p-from-curtain" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="curtain"
+            value="" aria-describedby="p-from-curtain-error">
+          <small class="p-error" id="p-from-curtain-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">예시</td>
+          <td data-l="끝날 때 볼 것">마감한 뒤의 폭과 높이로 주문했는지</td>
+        </tr><tr id="p-row-last">
+          <td data-l="공정"><a class="" href="step-f-last.html">현장 마감</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-last"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-last"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>1일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-last" class="p-sr">현장 마감 작업일</label>
+          <input id="p-days-last" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="last"
+            value="1" aria-describedby="p-days-last-error">
+          <small class="p-error" id="p-days-last-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-last" class="p-sr">현장 마감 이 날부터</label>
+          <input id="p-from-last" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="last"
+            value="" aria-describedby="p-from-last-error">
+          <small class="p-error" id="p-from-last-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 가전을 들인 다음 날 했습니다.</small></td>
+          <td data-l="끝날 때 볼 것">고칠 곳을 적어 사진과 함께 보내기</td>
+        </tr><tr id="p-row-clean2">
+          <td data-l="공정"><a class="" href="step-f-last.html">2차 청소와 정리</a></td>
+          <td class="needjs p-date" data-l="시작" id="p-start-clean2"></td>
+          <td class="needjs p-date" data-l="끝" id="p-end-clean2"></td>
+          <td class="p-num" data-l="일수">
+            <noscript>2일</noscript>
+            <div class="needjs"><div class="fd">
+          <label for="p-days-clean2" class="p-sr">2차 청소와 정리 작업일</label>
+          <input id="p-days-clean2" type="text" inputmode="numeric" autocomplete="off" data-field="days" data-key="clean2"
+            value="2" aria-describedby="p-days-clean2-error">
+          <small class="p-error" id="p-days-clean2-error"></small>
+        </div></div>
+          </td>
+          <td class="needjs p-from" data-l="이 날부터">
+            <div class="fd">
+          <label for="p-from-clean2" class="p-sr">2차 청소와 정리 이 날부터</label>
+          <input id="p-from-clean2" type="date" min="1900-01-01" max="2100-12-31" data-field="from" data-key="clean2"
+            value="" aria-describedby="p-from-clean2-error">
+          <small class="p-error" id="p-from-clean2-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="근거와 까닭">실제 공사 한 집<small>한 집은 이틀에 걸쳐 청소하고 정리했습니다.</small></td>
+          <td data-l="끝날 때 볼 것">남은 자재와 설명서 받기</td>
+        </tr></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="t-sec" id="before">
+        <h2>미리 할 일</h2>
+        <p class="sub">착공일이나 해당 공정의 시작일에서 준비할 일수를 거꾸로 셉니다.
+          쉬는 날도 포함합니다.</p>
+        <div class="tb stack">
+          <table>
+            <thead><tr>
+              <th scope="col">언제까지</th>
+              <th scope="col" id="p-pre-title">업체에 확인할 질문</th>
+              <th scope="col" class="needjs">며칠 전</th>
+              <th scope="col">왜</th>
+              <th scope="col">필요한 공정</th>
+              <th scope="col" class="needjs">완료</th>
+            </tr></thead>
+            <tbody id="p-pre-body"><tr id="p-todo-talk">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-talk"></span>
+            <small class="needjs" id="p-left-talk"></small>
+            <noscript>60일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-quote.html">업체 상담 시작</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-talk" class="p-sr">업체 상담 시작 준비할 일수</label>
+          <input id="p-lead-talk" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="talk"
+            value="60" aria-describedby="p-lead-talk-error">
+          <small class="p-error" id="p-lead-talk-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">시공자 설명<small>착공 두 달 전에 업체를 정하고 상담에 한 달에서 한 달 반, 준비에 2주를 쓴다는 설명이 있습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-talk">착공</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="talk">
+              <span class="p-sr">업체 상담 시작</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-meet1">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-meet1"></span>
+            <small class="needjs" id="p-left-meet1"></small>
+            <noscript>56일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-quote.html">1차 미팅</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-meet1" class="p-sr">1차 미팅 준비할 일수</label>
+          <input id="p-lead-meet1" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="meet1"
+            value="56" aria-describedby="p-lead-meet1-error">
+          <small class="p-error" id="p-lead-meet1-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">실제 공사 한 집<small>한 집은 착공 56일 전.</small></td>
+          <td data-l="필요한 공정" id="p-need-meet1">착공</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="meet1">
+              <span class="p-sr">1차 미팅</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-meet2">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-meet2"></span>
+            <small class="needjs" id="p-left-meet2"></small>
+            <noscript>41일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-quote.html">2차 미팅</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-meet2" class="p-sr">2차 미팅 준비할 일수</label>
+          <input id="p-lead-meet2" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="meet2"
+            value="41" aria-describedby="p-lead-meet2-error">
+          <small class="p-error" id="p-lead-meet2-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">실제 공사 한 집<small>한 집은 착공 41일 전.</small></td>
+          <td data-l="필요한 공정" id="p-need-meet2">착공</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="meet2">
+              <span class="p-sr">2차 미팅</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-deal">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-deal"></span>
+            <small class="needjs" id="p-left-deal"></small>
+            <noscript>33일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-contract.html">자재 미팅, 실측, 계약</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-deal" class="p-sr">자재 미팅, 실측, 계약 준비할 일수</label>
+          <input id="p-lead-deal" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="deal"
+            value="33" aria-describedby="p-lead-deal-error">
+          <small class="p-error" id="p-lead-deal-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">실제 공사 한 집<small>한 집은 착공 33일 전에 하루에 마쳤습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-deal">착공</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="deal">
+              <span class="p-sr">자재 미팅, 실측, 계약</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-fix">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-fix"></span>
+            <small class="needjs" id="p-left-fix"></small>
+            <noscript>28일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-calendar.html">일정 확정</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-fix" class="p-sr">일정 확정 준비할 일수</label>
+          <input id="p-lead-fix" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="fix"
+            value="28" aria-describedby="p-lead-fix-error">
+          <small class="p-error" id="p-lead-fix-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">실제 공사 한 집<small>한 집은 착공 28일 전.</small></td>
+          <td data-l="필요한 공정" id="p-need-fix">착공</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="fix">
+              <span class="p-sr">일정 확정</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-permit">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-permit"></span>
+            <small class="needjs" id="p-left-permit"></small>
+            <noscript>14일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-permit.html">공사 신고와 이웃 동의</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-permit" class="p-sr">공사 신고와 이웃 동의 준비할 일수</label>
+          <input id="p-lead-permit" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="permit"
+            value="14" aria-describedby="p-lead-permit-error">
+          <small class="p-error" id="p-lead-permit-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>단지마다 내는 때가 다릅니다. 관리사무소에 먼저 물어보세요.</small></td>
+          <td data-l="필요한 공정" id="p-need-permit">일반 철거</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="permit">
+              <span class="p-sr">공사 신고와 이웃 동의</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-act">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-act"></span>
+            <small class="needjs" id="p-left-act"></small>
+            <noscript>28일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-permit.html">확장·벽 철거 행위허가</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-act" class="p-sr">확장·벽 철거 행위허가 준비할 일수</label>
+          <input id="p-lead-act" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="act"
+            value="28" aria-describedby="p-lead-act-error">
+          <small class="p-error" id="p-lead-act-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">시공자 설명<small>허가에 기본 2주가 걸리고 동의서와 도면이 먼저 있어야 한다는 설명이 있습니다. 동의 받을 2주를 더 잡았습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-act">일반 철거</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="act">
+              <span class="p-sr">확장·벽 철거 행위허가</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-lift">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-lift"></span>
+            <small class="needjs" id="p-left-lift"></small>
+            <noscript>7일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-carry.html">사다리차·승강기 예약</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-lift" class="p-sr">사다리차·승강기 예약 준비할 일수</label>
+          <input id="p-lead-lift" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="lift"
+            value="7" aria-describedby="p-lead-lift-error">
+          <small class="p-error" id="p-lead-lift-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시</td>
+          <td data-l="필요한 공정" id="p-need-lift">일반 철거</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="lift">
+              <span class="p-sr">사다리차·승강기 예약</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-window">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-window"></span>
+            <small class="needjs" id="p-left-window"></small>
+            <noscript>21일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-w-window.html">창호 실측과 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-window" class="p-sr">창호 실측과 주문 준비할 일수</label>
+          <input id="p-lead-window" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="window"
+            value="21" aria-describedby="p-lead-window-error">
+          <small class="p-error" id="p-lead-window-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>제작 기간은 업체에 물어보세요.</small></td>
+          <td data-l="필요한 공정" id="p-need-window">창호 교체</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="window">
+              <span class="p-sr">창호 실측과 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-aircon">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-aircon"></span>
+            <small class="needjs" id="p-left-aircon"></small>
+            <noscript>14일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-w-aircon.html">에어컨 기종과 자리 확정</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-aircon" class="p-sr">에어컨 기종과 자리 확정 준비할 일수</label>
+          <input id="p-lead-aircon" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="aircon"
+            value="14" aria-describedby="p-lead-aircon-error">
+          <small class="p-error" id="p-lead-aircon-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시</td>
+          <td data-l="필요한 공정" id="p-need-aircon">에어컨 배관</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="aircon">
+              <span class="p-sr">에어컨 기종과 자리 확정</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-doorset">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-doorset"></span>
+            <small class="needjs" id="p-left-doorset"></small>
+            <noscript>14일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-door.html">문틀·문짝 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-doorset" class="p-sr">문틀·문짝 주문 준비할 일수</label>
+          <input id="p-lead-doorset" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="doorset"
+            value="14" aria-describedby="p-lead-doorset-error">
+          <small class="p-error" id="p-lead-doorset-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">시공자 설명<small>무늬목 문틀과 문은 최소 열흘쯤 걸린다는 설명이 있습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-doorset">목공</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="doorset">
+              <span class="p-sr">문틀·문짝 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-tile">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-tile"></span>
+            <small class="needjs" id="p-left-tile"></small>
+            <noscript>10일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-tile.html">타일 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-tile" class="p-sr">타일 주문 준비할 일수</label>
+          <input id="p-lead-tile" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="tile"
+            value="10" aria-describedby="p-lead-tile-error">
+          <small class="p-error" id="p-lead-tile-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>수입 타일은 재고와 다시 들어오는 날을 확인하세요.</small></td>
+          <td data-l="필요한 공정" id="p-need-tile">타일</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="tile">
+              <span class="p-sr">타일 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-sanit">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-sanit"></span>
+            <small class="needjs" id="p-left-sanit"></small>
+            <noscript>14일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-bath.html">도기·수전 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-sanit" class="p-sr">도기·수전 주문 준비할 일수</label>
+          <input id="p-lead-sanit" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="sanit"
+            value="14" aria-describedby="p-lead-sanit-error">
+          <small class="p-error" id="p-lead-sanit-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>벽에 묻는 수전은 방수 전에 받아야 합니다. 해외 제품은 3~6개월이 걸린다는 설명이 있습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-sanit">도기·수전 달기</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="sanit">
+              <span class="p-sr">도기·수전 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-film">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-film"></span>
+            <small class="needjs" id="p-left-film"></small>
+            <noscript>7일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-wall.html">필름 색 확정</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-film" class="p-sr">필름 색 확정 준비할 일수</label>
+          <input id="p-lead-film" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="film"
+            value="7" aria-describedby="p-lead-film-error">
+          <small class="p-error" id="p-lead-film-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시</td>
+          <td data-l="필요한 공정" id="p-need-film">인테리어 필름</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="film">
+              <span class="p-sr">필름 색 확정</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-floor">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-floor"></span>
+            <small class="needjs" id="p-left-floor"></small>
+            <noscript>10일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-floor.html">마루 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-floor" class="p-sr">마루 주문 준비할 일수</label>
+          <input id="p-lead-floor" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="floor"
+            value="10" aria-describedby="p-lead-floor-error">
+          <small class="p-error" id="p-lead-floor-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>보수에 쓸 여분까지 함께 주문하세요.</small></td>
+          <td data-l="필요한 공정" id="p-need-floor">마루·바닥재</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="floor">
+              <span class="p-sr">마루 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-team">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-team"></span>
+            <small class="needjs" id="p-left-team"></small>
+            <noscript>30일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-order.html">가구 시공팀 예약</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-team" class="p-sr">가구 시공팀 예약 준비할 일수</label>
+          <input id="p-lead-team" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="team"
+            value="30" aria-describedby="p-lead-team-error">
+          <small class="p-error" id="p-lead-team-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">시공자 설명<small>잘하는 팀은 한 달 전에 예약해야 한다는 설명이 있습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-team">주방·붙박이 가구</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="team">
+              <span class="p-sr">가구 시공팀 예약</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-cabinet">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-cabinet"></span>
+            <small class="needjs" id="p-left-cabinet"></small>
+            <noscript>21일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-furniture.html">주방·붙박이 가구 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-cabinet" class="p-sr">주방·붙박이 가구 주문 준비할 일수</label>
+          <input id="p-lead-cabinet" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="cabinet"
+            value="21" aria-describedby="p-lead-cabinet-error">
+          <small class="p-error" id="p-lead-cabinet-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">시공자 설명<small>영업일 14일 안에 만든다는 업체가 있습니다. 수입 주방은 6개월을 잡으라는 설명도 있습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-cabinet">주방·붙박이 가구</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="cabinet">
+              <span class="p-sr">주방·붙박이 가구 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-top">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-top"></span>
+            <small class="needjs" id="p-left-top"></small>
+            <noscript>7일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-furniture.html">상판 재질 확정</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-top" class="p-sr">상판 재질 확정 준비할 일수</label>
+          <input id="p-lead-top" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="top"
+            value="7" aria-describedby="p-lead-top-error">
+          <small class="p-error" id="p-lead-top-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>가구를 단 뒤에 재서 만듭니다. 재질과 이음 자리는 그 전에 정하세요.</small></td>
+          <td data-l="필요한 공정" id="p-need-top">주방·붙박이 가구</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="top">
+              <span class="p-sr">상판 재질 확정</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-paper">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-paper"></span>
+            <small class="needjs" id="p-left-paper"></small>
+            <noscript>7일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-wall.html">벽지 색 확정과 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-paper" class="p-sr">벽지 색 확정과 주문 준비할 일수</label>
+          <input id="p-lead-paper" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="paper"
+            value="7" aria-describedby="p-lead-paper-error">
+          <small class="p-error" id="p-lead-paper-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시</td>
+          <td data-l="필요한 공정" id="p-need-paper">도배</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="paper">
+              <span class="p-sr">벽지 색 확정과 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-door">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-door"></span>
+            <small class="needjs" id="p-left-door"></small>
+            <noscript>21일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-door.html">중문 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-door" class="p-sr">중문 주문 준비할 일수</label>
+          <input id="p-lead-door" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="door"
+            value="21" aria-describedby="p-lead-door-error">
+          <small class="p-error" id="p-lead-door-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>맞춤 간살 중문은 오래 걸렸다는 사례가 있습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-door">중문·문짝</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="door">
+              <span class="p-sr">중문 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-light">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-light"></span>
+            <small class="needjs" id="p-left-light"></small>
+            <noscript>14일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-light.html">조명·스위치 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-light" class="p-sr">조명·스위치 주문 준비할 일수</label>
+          <input id="p-lead-light" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="light"
+            value="14" aria-describedby="p-lead-light-error">
+          <small class="p-error" id="p-lead-light-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>매입등은 천장 구멍 크기를 정해야 하니 목공 전에 고르세요.</small></td>
+          <td data-l="필요한 공정" id="p-need-light">조명·스위치·에어컨 마감</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="light">
+              <span class="p-sr">조명·스위치 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-goods">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-goods"></span>
+            <small class="needjs" id="p-left-goods"></small>
+            <noscript>21일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-appliance.html">가전 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-goods" class="p-sr">가전 주문 준비할 일수</label>
+          <input id="p-lead-goods" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="goods"
+            value="21" aria-describedby="p-lead-goods-error">
+          <small class="p-error" id="p-lead-goods-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>빌트인 가전의 설치도는 가구를 주문하기 전에 있어야 합니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-goods">가전·가구 들이기</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="goods">
+              <span class="p-sr">가전 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-sofa">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-sofa"></span>
+            <small class="needjs" id="p-left-sofa"></small>
+            <noscript>45일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-b-furniture.html">소파·식탁 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-sofa" class="p-sr">소파·식탁 주문 준비할 일수</label>
+          <input id="p-lead-sofa" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="sofa"
+            value="45" aria-describedby="p-lead-sofa-error">
+          <small class="p-error" id="p-lead-sofa-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">시공자 설명<small>제작 식탁은 한 달에서 한 달 반, 해외 소파는 3~6개월이 걸린다는 설명이 있습니다.</small></td>
+          <td data-l="필요한 공정" id="p-need-sofa">가전·가구 들이기</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="sofa">
+              <span class="p-sr">소파·식탁 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-curtain">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-curtain"></span>
+            <small class="needjs" id="p-left-curtain"></small>
+            <noscript>7일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-f-curtain.html">커튼·블라인드 주문</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-curtain" class="p-sr">커튼·블라인드 주문 준비할 일수</label>
+          <input id="p-lead-curtain" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="curtain"
+            value="7" aria-describedby="p-lead-curtain-error">
+          <small class="p-error" id="p-lead-curtain-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시<small>창틀과 바닥 마감이 끝난 뒤의 치수로 주문하세요.</small></td>
+          <td data-l="필요한 공정" id="p-need-curtain">커튼·블라인드 달기</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="curtain">
+              <span class="p-sr">커튼·블라인드 주문</span>완료</label>
+          </td>
+        </tr><tr id="p-todo-clean">
+          <td data-l="언제까지">
+            <span class="p-date" id="p-due-clean"></span>
+            <small class="needjs" id="p-left-clean"></small>
+            <noscript>14일 전</noscript>
+          </td>
+          <td data-l="무엇을"><a class="" href="step-f-clean.html">입주 청소 예약</a></td>
+          <td class="needjs p-num" data-l="며칠 전">
+            <div class="fd">
+          <label for="p-lead-clean" class="p-sr">입주 청소 예약 준비할 일수</label>
+          <input id="p-lead-clean" type="text" inputmode="numeric" autocomplete="off" data-field="lead" data-key="clean"
+            value="14" aria-describedby="p-lead-clean-error">
+          <small class="p-error" id="p-lead-clean-error"></small>
+        </div>
+          </td>
+          <td class="p-reason" data-l="왜">예시</td>
+          <td data-l="필요한 공정" id="p-need-clean">입주 청소</td>
+          <td class="needjs" data-l="완료">
+            <label class="p-check"><input type="checkbox" data-field="done" data-key="clean">
+              <span class="p-sr">입주 청소 예약</span>완료</label>
+          </td>
+        </tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="t-sec">
+        <details>
+          <summary>실제 공사 한 집의 순서</summary>
+          <p>한 업체에 모두 맡기고 욕실 방수만 집주인이 직접 한 집입니다.
+            착공한 날을 1일째로 셌습니다. 쉬는 날은 작업이 없던 날입니다.</p>
+          <ol class="p-case"><li><span>일반 철거 <small>1~2일째</small></span><div aria-hidden="true"><i style="margin-left:0.000%;width:4.444%"></i></div></li><li><span>마루 철거 <small>3일째</small></span><div aria-hidden="true"><i style="margin-left:4.444%;width:2.222%"></i></div></li><li><span>욕실 도막방수(집주인이 직접) <small>3~10일째</small></span><div aria-hidden="true"><i style="margin-left:4.444%;width:17.778%"></i></div></li><li><span>에어컨 배관 <small>6일째</small></span><div aria-hidden="true"><i style="margin-left:11.111%;width:2.222%"></i></div></li><li><span>전기 입선 <small>7일째</small></span><div aria-hidden="true"><i style="margin-left:13.333%;width:2.222%"></i></div></li><li><span>목공 <small>8~10일째</small></span><div aria-hidden="true"><i style="margin-left:15.556%;width:6.667%"></i></div></li><li><span>타일 <small>13~16일째</small></span><div aria-hidden="true"><i style="margin-left:26.667%;width:8.889%"></i></div></li><li><span>필름 <small>17~18일째</small></span><div aria-hidden="true"><i style="margin-left:35.556%;width:4.444%"></i></div></li><li><span>도기, 탄성코트 <small>20일째</small></span><div aria-hidden="true"><i style="margin-left:42.222%;width:2.222%"></i></div></li><li><span>마루 <small>21일째</small></span><div aria-hidden="true"><i style="margin-left:44.444%;width:2.222%"></i></div></li><li><span>가구 <small>22~23일째</small></span><div aria-hidden="true"><i style="margin-left:46.667%;width:4.444%"></i></div></li><li><span>주방 상판 <small>27일째</small></span><div aria-hidden="true"><i style="margin-left:57.778%;width:2.222%"></i></div></li><li><span>도배 밑작업과 초벌 <small>29~30일째</small></span><div aria-hidden="true"><i style="margin-left:62.222%;width:4.444%"></i></div></li><li><span>도배 정벌 <small>32일째</small></span><div aria-hidden="true"><i style="margin-left:68.889%;width:2.222%"></i></div></li><li><span>조명, 에어컨 마감 <small>34일째</small></span><div aria-hidden="true"><i style="margin-left:73.333%;width:2.222%"></i></div></li><li><span>입주 청소 <small>35일째</small></span><div aria-hidden="true"><i style="margin-left:75.556%;width:2.222%"></i></div></li><li><span>실리콘 <small>36일째</small></span><div aria-hidden="true"><i style="margin-left:77.778%;width:2.222%"></i></div></li><li><span>가전, 가구 <small>37일째</small></span><div aria-hidden="true"><i style="margin-left:80.000%;width:2.222%"></i></div></li><li><span>현장 마감 <small>38일째</small></span><div aria-hidden="true"><i style="margin-left:82.222%;width:2.222%"></i></div></li><li><span>2차 청소 <small>41일째</small></span><div aria-hidden="true"><i style="margin-left:88.889%;width:2.222%"></i></div></li><li><span>현장 정리 <small>42일째</small></span><div aria-hidden="true"><i style="margin-left:91.111%;width:2.222%"></i></div></li><li><span>입주, 하자 보수 시작 <small>45일째</small></span><div aria-hidden="true"><i style="margin-left:97.778%;width:2.222%"></i></div></li></ol>
+        </details>
+      </section>
+      <script type="application/json" id="p-data">{"sizes":[["20평대 이하",0.85],["30평대",1],["40평대",1.2],["50평대 이상",1.4]],"spare":7,"tasks":[{"k":"demo","t":"일반 철거","g":"철거","d":2,"on":1,"dep":[],"lag":{},"noise":1,"side":0,"node":"x-main","by":"case","why":"한 집은 이틀. 많이 뜯으면 3~4일을 잡으라는 설명도 있습니다.","see":"뜯을 것과 남길 것 표시, 가스·물·전기 차단, 공용부 보양"},{"k":"demofloor","t":"마루 철거","g":"철거","d":1,"on":1,"dep":["demo"],"lag":{},"noise":1,"side":0,"node":"x-floor","by":"case","why":"한 집은 하루. 가구처럼 마루에 물린 것을 먼저 뜯습니다.","see":"바닥 높낮이, 남은 본드, 난방 배관"},{"k":"again","t":"철거 뒤 다시 재기","g":"철거","d":1,"on":1,"dep":["demo","demofloor"],"lag":{},"noise":0,"side":1,"node":"x-after","by":"our","why":"","see":"드러난 벽과 배관을 보고 도면과 견적 고치기"},{"k":"window","t":"창호 교체","g":"바탕","d":2,"on":0,"dep":["demo"],"lag":{},"noise":1,"side":0,"node":"w-window","by":"our","why":"","see":"창틀 수평, 둘레 빈틈, 물 새는 곳"},{"k":"plumb","t":"설비·난방 배관","g":"바탕","d":2,"on":0,"dep":["demo","demofloor"],"lag":{},"noise":1,"side":0,"node":"w-plumb","by":"say","why":"욕실 설비와 방수에 2~3일이 든다는 설명이 있습니다.","see":"배관 위치 사진, 물 새는지 시험"},{"k":"screed","t":"바닥 미장","g":"바탕","d":1,"on":0,"dep":["plumb","window","demofloor"],"lag":{},"noise":0,"side":0,"node":"w-plumb","by":"our","why":"","see":"다 마를 때까지 밟지 않기. 양생 뒤 높낮이 재기"},{"k":"aircon","t":"에어컨 배관","g":"바탕","d":1,"on":1,"dep":["demo","window"],"lag":{},"noise":1,"side":0,"node":"w-aircon","by":"case","why":"한 집은 목공 전에 하루.","see":"배수 기울기와 물 흘려 보기, 실내기 자리"},{"k":"elec","t":"전기·통신 입선","g":"바탕","d":1,"on":1,"dep":["demo","aircon"],"lag":{},"noise":1,"side":0,"node":"w-elec","by":"case","why":"한 집은 하루.","see":"콘센트와 스위치 위치, 덮기 전 사진"},{"k":"wood","t":"목공","g":"바탕","d":3,"on":1,"dep":["aircon","elec","window","plumb"],"lag":{"screed":14},"noise":1,"side":0,"node":"w-wood","by":"case","why":"한 집은 사흘. 가벽과 천장이 늘면 더 걸립니다.","see":"보강 자리, 커튼박스 폭, 문틀 수직"},{"k":"proof","t":"욕실 방수","g":"바탕","d":2,"on":1,"dep":["demo","plumb"],"lag":{},"noise":0,"side":1,"node":"w-proof","by":"case","why":"한 집은 목공을 하는 동안 직접 했습니다. 마르는 시간은 제품 설명서를 보세요.","see":"모서리와 배수구 둘레, 물 채우기 시험"},{"k":"tile","t":"타일","g":"마감","d":4,"on":1,"dep":["wood"],"lag":{"proof":1},"noise":1,"side":0,"node":"w-tile","by":"case","why":"한 집은 나흘. 바닥 타일만 4일 이상 걸린다는 설명도 있습니다.","see":"물이 배수구로 흐르는지, 빈 소리, 줄눈"},{"k":"film","t":"인테리어 필름","g":"마감","d":2,"on":1,"dep":["wood","tile"],"lag":{},"noise":0,"side":0,"node":"w-film","by":"case","why":"한 집은 이틀. 기존 몰딩을 살리면 2~3일이라는 설명도 있습니다.","see":"모서리 들뜸, 이음 자리. 문짝 필름이 끝난 뒤 도어락 달기"},{"k":"paint","t":"도장","g":"마감","d":9,"on":0,"dep":["wood","tile"],"lag":{},"noise":0,"side":0,"node":"w-paint","by":"say","why":"30평대는 도장에만 9~10일이 걸린다는 설명이 있습니다.","see":"퍼티 자국, 빛을 비스듬히 비춰 보기"},{"k":"sanit","t":"도기·수전 달기","g":"마감","d":1,"on":1,"dep":[],"lag":{"tile":1},"noise":1,"side":0,"node":"w-sanit","by":"case","why":"한 집은 하루.","see":"물 틀고 내려 보기, 흔들림"},{"k":"coat","t":"탄성코트","g":"마감","d":1,"on":1,"dep":["window","wood"],"lag":{},"noise":0,"side":1,"node":"w-coat","by":"case","why":"한 집은 도기를 다는 날 함께 했습니다.","see":"곰팡이와 젖은 곳을 먼저 처리했는지"},{"k":"floor","t":"마루·바닥재","g":"마감","d":1,"on":1,"dep":["tile","film","paint","sanit"],"lag":{"screed":14},"noise":1,"side":0,"node":"w-floor","by":"case","why":"한 집은 하루. 마루는 주로 하루에 깐다는 설명도 있습니다.","see":"바탕이 말랐는지, 높낮이, 문이 걸리는지"},{"k":"cabinet","t":"주방·붙박이 가구","g":"마감","d":2,"on":1,"dep":["floor","film"],"lag":{},"noise":1,"side":0,"node":"w-cabinet","by":"case","why":"한 집은 이틀.","see":"가전 자리의 폭과 깊이, 문 여닫기"},{"k":"top","t":"주방 상판","g":"마감","d":1,"on":1,"dep":[],"lag":{"cabinet":4},"noise":1,"side":0,"node":"w-top","by":"case","why":"한 집은 가구를 단 지 나흘 뒤에 상판이 들어왔습니다. 제작 기간은 업체마다 다릅니다.","see":"구멍 위치, 이음 자리, 싱크볼에 물 채우기"},{"k":"paper","t":"도배","g":"마감","d":3,"on":1,"dep":["cabinet","top","floor","film","elec"],"lag":{},"noise":0,"side":0,"node":"w-paper","by":"case","why":"한 집은 밑작업과 초벌에 이틀, 정벌에 하루. 30평대에 3일쯤이라는 설명도 있습니다.","see":"이음과 들뜸. 창을 닫고 천천히 말리기"},{"k":"door","t":"중문·문짝","g":"마감","d":1,"on":0,"dep":["paper"],"lag":{},"noise":1,"side":0,"node":"w-door","by":"say","why":"문짝은 마지막에 하루를 잡아 한꺼번에 단다는 설명이 있습니다.","see":"끝까지 여닫기, 바닥에 끌리는지"},{"k":"light","t":"조명·스위치·에어컨 마감","g":"마감","d":1,"on":1,"dep":[],"lag":{"paper":1},"noise":0,"side":0,"node":"w-light","by":"case","why":"한 집은 하루. 이틀을 잡는 업체도 있습니다.","see":"등마다 켜 보기, 에어컨 물 흘려 보기"},{"k":"clean","t":"입주 청소","g":"마무리","d":1,"on":1,"dep":["light","door","top","sanit"],"lag":{},"noise":0,"side":0,"node":"f-clean","by":"case","why":"먼지 나는 일을 모두 끝낸 뒤에 잡습니다.","see":"청소하는 날에는 다른 공사를 잡지 않기"},{"k":"seal","t":"실리콘","g":"마무리","d":1,"on":1,"dep":["clean"],"lag":{},"noise":0,"side":0,"node":"f-seal","by":"case","why":"한 집은 청소한 다음 날 했습니다.","see":"굳을 때까지 물 쓰지 않기"},{"k":"goods","t":"가전·가구 들이기","g":"마무리","d":1,"on":1,"dep":["seal"],"lag":{},"noise":0,"side":0,"node":"f-in","by":"case","why":"한 집은 실리콘을 친 다음 날 들였습니다.","see":"포장 폭과 문 폭, 바닥 보양"},{"k":"curtain","t":"커튼·블라인드 달기","g":"마무리","d":1,"on":1,"dep":["light"],"lag":{},"noise":0,"side":1,"node":"f-curtain","by":"our","why":"","see":"마감한 뒤의 폭과 높이로 주문했는지"},{"k":"last","t":"현장 마감","g":"마무리","d":1,"on":1,"dep":["goods"],"lag":{},"noise":0,"side":0,"node":"f-last","by":"case","why":"한 집은 가전을 들인 다음 날 했습니다.","see":"고칠 곳을 적어 사진과 함께 보내기"},{"k":"clean2","t":"2차 청소와 정리","g":"마무리","d":2,"on":1,"dep":["last"],"lag":{},"noise":0,"side":0,"node":"f-last","by":"case","why":"한 집은 이틀에 걸쳐 청소하고 정리했습니다.","see":"남은 자재와 설명서 받기"}],"orders":[{"k":"permit","t":"공사 신고와 이웃 동의","need":"demo","days":14,"by":"our","why":"단지마다 내는 때가 다릅니다. 관리사무소에 먼저 물어보세요.","node":"permit","on":""},{"k":"act","t":"확장·벽 철거 행위허가","need":"demo","days":28,"by":"say","why":"허가에 기본 2주가 걸리고 동의서와 도면이 먼저 있어야 한다는 설명이 있습니다. 동의 받을 2주를 더 잡았습니다.","node":"permit","on":"expand"},{"k":"lift","t":"사다리차·승강기 예약","need":"demo","days":7,"by":"our","why":"","node":"b-carry","on":""},{"k":"window","t":"창호 실측과 주문","need":"window","days":21,"by":"our","why":"제작 기간은 업체에 물어보세요.","node":"w-window","on":"window"},{"k":"aircon","t":"에어컨 기종과 자리 확정","need":"aircon","days":14,"by":"our","why":"","node":"w-aircon","on":"aircon"},{"k":"doorset","t":"문틀·문짝 주문","need":"wood","days":14,"by":"say","why":"무늬목 문틀과 문은 최소 열흘쯤 걸린다는 설명이 있습니다.","node":"b-door","on":"wood"},{"k":"tile","t":"타일 주문","need":"tile","days":10,"by":"our","why":"수입 타일은 재고와 다시 들어오는 날을 확인하세요.","node":"b-tile","on":"tile"},{"k":"sanit","t":"도기·수전 주문","need":"sanit","days":14,"by":"our","why":"벽에 묻는 수전은 방수 전에 받아야 합니다. 해외 제품은 3~6개월이 걸린다는 설명이 있습니다.","node":"b-bath","on":"sanit"},{"k":"film","t":"필름 색 확정","need":"film","days":7,"by":"our","why":"","node":"b-wall","on":"film"},{"k":"floor","t":"마루 주문","need":"floor","days":10,"by":"our","why":"보수에 쓸 여분까지 함께 주문하세요.","node":"b-floor","on":"floor"},{"k":"team","t":"가구 시공팀 예약","need":"cabinet","days":30,"by":"say","why":"잘하는 팀은 한 달 전에 예약해야 한다는 설명이 있습니다.","node":"b-order","on":"cabinet"},{"k":"cabinet","t":"주방·붙박이 가구 주문","need":"cabinet","days":21,"by":"say","why":"영업일 14일 안에 만든다는 업체가 있습니다. 수입 주방은 6개월을 잡으라는 설명도 있습니다.","node":"b-furniture","on":"cabinet"},{"k":"top","t":"상판 재질 확정","need":"cabinet","days":7,"by":"our","why":"가구를 단 뒤에 재서 만듭니다. 재질과 이음 자리는 그 전에 정하세요.","node":"b-furniture","on":"top"},{"k":"paper","t":"벽지 색 확정과 주문","need":"paper","days":7,"by":"our","why":"","node":"b-wall","on":"paper"},{"k":"door","t":"중문 주문","need":"door","days":21,"by":"our","why":"맞춤 간살 중문은 오래 걸렸다는 사례가 있습니다.","node":"b-door","on":"door"},{"k":"light","t":"조명·스위치 주문","need":"light","days":14,"by":"our","why":"매입등은 천장 구멍 크기를 정해야 하니 목공 전에 고르세요.","node":"b-light","on":"light"},{"k":"goods","t":"가전 주문","need":"goods","days":21,"by":"our","why":"빌트인 가전의 설치도는 가구를 주문하기 전에 있어야 합니다.","node":"b-appliance","on":"goods"},{"k":"sofa","t":"소파·식탁 주문","need":"goods","days":45,"by":"say","why":"제작 식탁은 한 달에서 한 달 반, 해외 소파는 3~6개월이 걸린다는 설명이 있습니다.","node":"b-furniture","on":"goods"},{"k":"curtain","t":"커튼·블라인드 주문","need":"curtain","days":7,"by":"our","why":"창틀과 바닥 마감이 끝난 뒤의 치수로 주문하세요.","node":"f-curtain","on":"curtain"},{"k":"clean","t":"입주 청소 예약","need":"clean","days":14,"by":"our","why":"","node":"f-clean","on":"clean"}],"pre":[{"k":"talk","t":"업체 상담 시작","before":60,"by":"say","why":"착공 두 달 전에 업체를 정하고 상담에 한 달에서 한 달 반, 준비에 2주를 쓴다는 설명이 있습니다.","node":"quote"},{"k":"meet1","t":"1차 미팅","before":56,"by":"case","why":"한 집은 착공 56일 전.","node":"quote"},{"k":"meet2","t":"2차 미팅","before":41,"by":"case","why":"한 집은 착공 41일 전.","node":"quote"},{"k":"deal","t":"자재 미팅, 실측, 계약","before":33,"by":"case","why":"한 집은 착공 33일 전에 하루에 마쳤습니다.","node":"contract"},{"k":"fix","t":"일정 확정","before":28,"by":"case","why":"한 집은 착공 28일 전.","node":"calendar"}],"case":[{"a":1,"b":2,"t":"일반 철거"},{"a":3,"b":3,"t":"마루 철거"},{"a":3,"b":10,"t":"욕실 도막방수(집주인이 직접)"},{"a":6,"b":6,"t":"에어컨 배관"},{"a":7,"b":7,"t":"전기 입선"},{"a":8,"b":10,"t":"목공"},{"a":13,"b":16,"t":"타일"},{"a":17,"b":18,"t":"필름"},{"a":20,"b":20,"t":"도기, 탄성코트"},{"a":21,"b":21,"t":"마루"},{"a":22,"b":23,"t":"가구"},{"a":27,"b":27,"t":"주방 상판"},{"a":29,"b":30,"t":"도배 밑작업과 초벌"},{"a":32,"b":32,"t":"도배 정벌"},{"a":34,"b":34,"t":"조명, 에어컨 마감"},{"a":35,"b":35,"t":"입주 청소"},{"a":36,"b":36,"t":"실리콘"},{"a":37,"b":37,"t":"가전, 가구"},{"a":38,"b":38,"t":"현장 마감"},{"a":41,"b":41,"t":"2차 청소"},{"a":42,"b":42,"t":"현장 정리"},{"a":45,"b":45,"t":"입주, 하자 보수 시작"}],"off":{"fixed":["01-01","03-01","05-01","05-05","06-06","07-17","08-15","10-03","10-09","12-25"],"moon":{"2027":["02-06","02-07","02-08","02-09","05-03","05-13","07-19","08-16","09-14","09-15","09-16","10-04","10-11","12-27"]},"note":"2027년 공휴일은 2026년 12월에 알려진 날짜입니다. 설날처럼 해마다 바뀌는 2028년부터의 공휴일은 직접 넣어 주세요."}}</script>
+    </main><footer id="menu"><div class="wrap"><h2>전체 메뉴</h2><nav class="tree" aria-label="단계별 항목"><details><summary>1단계 · 계획·계약</summary><div><a href="step-way.html">진행 방식 정하기</a><a href="step-self.html">반셀프로 할 때</a><a href="step-wish.html">시안과 예산</a><a href="step-quote.html">미팅과 견적 비교</a><a href="step-contract.html">계약과 대금</a><a href="step-permit.html">신고와 이웃 동의</a><a href="step-calendar.html">전체 일정 잡기</a></div></details><details><summary>2단계 · 실측</summary><div><a href="step-m-common.html">집 전체 재기</a><a href="step-m-entrance.html">현관 재기</a><a href="step-m-living.html">거실 재기</a><a href="step-m-kitchen.html">주방 재기</a><a href="step-m-bath.html">욕실 재기</a><a href="step-m-bedroom.html">침실·옷방 재기</a><a href="step-m-laundry.html">세탁실·발코니 재기</a><a href="step-m-study.html">아이방·서재 재기</a></div></details><details><summary>3단계 · 설계</summary><div><a href="step-d-entrance.html">현관·복도 설계</a><a href="step-d-living.html">거실 설계</a><a href="step-d-kitchen.html">주방·식당 설계</a><a href="step-d-bath.html">욕실 설계</a><a href="step-d-bedroom.html">침실·옷방 설계</a><a href="step-d-study.html">아이방·서재 설계</a><a href="step-d-laundry.html">세탁실·발코니 설계</a><a href="step-d-storage.html">수납 설계</a><a href="step-d-light.html">조명 계획</a><a href="step-d-power.html">콘센트·스위치 자리</a><a href="step-d-color.html">색과 마감 조합</a><a href="step-d-air.html">환기·냉난방 계획</a></div></details><details><summary>4단계 · 자재·구매</summary><div><a href="step-b-meet.html">자재 고르기와 자재 미팅</a><a href="step-b-tile.html">타일 고르기</a><a href="step-b-floor.html">바닥재 고르기</a><a href="step-b-wall.html">벽지·필름·도료 고르기</a><a href="step-b-bath.html">도기·수전 고르기</a><a href="step-b-light.html">조명·스위치 고르기</a><a href="step-b-appliance.html">가전 고르기</a><a href="step-b-door.html">문·손잡이·철물 고르기</a><a href="step-b-furniture.html">가구·상판 자재 고르기</a><a href="step-b-order.html">발주와 입고 순서</a><a href="step-b-carry.html">양중과 검수</a></div></details><details><summary>5단계 · 철거</summary><div><a href="step-x-plan.html">철거 준비</a><a href="step-x-main.html">일반 철거</a><a href="step-x-floor.html">마루·바닥 철거</a><a href="step-x-after.html">철거 뒤 다시 재기</a></div></details><details><summary>6단계 · 시공</summary><div><a href="step-w-hand.html">공정 사이 넘기기</a><a href="step-w-plumb.html">설비·배관·보일러</a><a href="step-w-aircon.html">시스템 에어컨</a><a href="step-w-elec.html">전기·통신 입선</a><a href="step-w-window.html">창호</a><a href="step-w-insul.html">단열·결로</a><a href="step-w-wood.html">목공</a><a href="step-w-proof.html">방수</a><a href="step-w-tile.html">타일 붙이기</a><a href="step-w-film.html">필름과 도어락</a><a href="step-w-sanit.html">도기·수전 달기</a><a href="step-w-coat.html">탄성코트</a><a href="step-w-floor.html">마루·바닥 깔기</a><a href="step-w-cabinet.html">가구 달기</a><a href="step-w-top.html">주방 상판·싱크</a><a href="step-w-paper.html">도배</a><a href="step-w-paint.html">도장</a><a href="step-w-door.html">중문·유리·문 달기</a><a href="step-w-light.html">조명·에어컨 마감</a></div></details><details><summary>7단계 · 청소·반입</summary><div><a href="step-f-clean.html">입주 청소</a><a href="step-f-seal.html">실리콘</a><a href="step-f-in.html">가전·가구 들이기</a><a href="step-f-curtain.html">커튼·블라인드</a><a href="step-f-last.html">현장 마감과 2차 청소</a></div></details><details><summary>8단계 · 입주·관리</summary><div><a href="step-l-check.html">준공 점검</a><a href="step-l-defect.html">하자 접수와 보수</a><a href="step-l-care.html">청소와 관리</a><a href="step-l-later.html">살면서 바꾸기</a></div></details><a href="topics.html">전체 순서</a></nav><nav aria-label="전체 메뉴"><section><h3>고를 때</h3><div class="places"><a href="start.html"><b>우리 집 사전 조사</b><small>집 상태와 생활 습관 확인</small></a><a href="works.html"><b>꼭 할 공사와 생략할 공사</b><small>공사 범위와 우선순위 정리</small></a><a href="pick-material.html"><b>자재 비교</b><small>가격과 관리 방법 비교</small></a><a href="pick-appliance.html"><b>가전 비교</b><small>제품과 설치 조건 비교</small></a><a href="pick-method.html"><b>시공 방법 비교</b><small>공법별 차이와 주의할 점</small></a><a href="debate.html"><b>의견이 갈리는 공사</b><small>선택에 따라 달라지는 점</small></a><a href="outlets.html"><b>가전별 콘센트와 스위치</b><small>위치와 개수 확인</small></a><a href="fixes.html"><b>막힌 곳을 푼 사례</b><small>공사 중 생긴 문제와 해결 방법</small></a><a href="guide-wall.html"><b>내력벽 확인하기</b><small>벽을 헐기 전에 확인할 순서</small></a><a href="guide-drop.html"><b>단내림 이해하기</b><small>천장 높이와 에어컨 자리</small></a></div></section><section><h3>도구</h3><div class="places"><a href="measure.html"><b>방별 실측표</b><small>방마다 잰 치수 기록</small></a><a href="plan.html"><b>공사 일정</b><small>공사 순서와 날짜 정리</small></a><a href="materials.html"><b>자재 산출기</b><small>필요한 자재 수량 계산</small></a><a href="check.html"><b>잔금 전 확인표</b><small>집을 돌아보고 업체 답 받기</small></a><a href="gear.html"><b>가전 점검표</b><small>가전과 부속품 확인</small></a><a href="../index.html#tools"><b>설치 폭과 견적 비교</b><small>가전 설치 공간과 견적 확인</small></a></div></section><section><h3>공간</h3><div class="places"><a href="room-entrance.html">현관</a><a href="room-kitchen.html">주방</a><a href="room-living.html">거실</a><a href="room-bath.html">욕실</a><a href="room-bedroom.html">침실·옷방</a><a href="room-study.html">아이방·서재</a><a href="room-laundry.html">세탁실·발코니</a></div></section><section><h3>자료</h3><div class="places"><a href="cases.html"><b>사례 비교</b><small>집마다 다른 선택 비교</small></a><a href="terms.html"><b>낱말 풀이</b><small>공사 용어를 쉬운 말로 설명</small></a><a href="../index.html#refs"><b>논문과 공식 자료</b><small>연구와 공식 자료 확인</small></a></div></section></nav><p class="stamp">2026년 12월 28일 고침</p></div></footer><script src="common.js"></script><script src="plan.js"></script></body></html>

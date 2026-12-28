@@ -6,14 +6,19 @@ const norm=s=>String(s??'').toLocaleLowerCase('ko').replace(/\s+/g,'').normalize
 const clock=s=>s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const el=(parent,tag,content,cl)=>{const e=document.createElement(tag);if(content!=null)e.textContent=content;if(cl)e.className=cl;if(parent)parent.append(e);return e};
 const link=(parent,label,url)=>{const e=el(parent,'a',label);e.href=url;e.rel='noopener noreferrer';e.target='_blank';return e};
-const watch=(v,s)=>'https://www.youtube.com/watch?v='+v+(s==null?'':'&t='+s+'s');
+const watch=()=>'';
 const load=name=>asked[name]??=new Promise((ok,no)=>{
  const s=document.createElement('script');s.src=base+'data/'+name;s.async=false;
  const fail=()=>{delete asked[name];no(new Error(name))};
  s.onload=e=>s.iwReady?ok(e):fail();s.onerror=fail;document.head.append(s)
 });
 /* 0은 2판에서 장에 연결하지 않은 근거다. */
-const chapter=n=>Promise.all((n?store.meta.chapters[n-1].files:store.meta.loose).map(load)).then(()=>store.ev[n]||[]);
+const chapter=async n=>{
+ if(!store.meta)await load('index.js');
+ const m=store.meta;if(m.release)return [];
+ await Promise.all((n?m.chapters[n-1].files:m.loose).map(load));
+ return store.ev[n]||[]
+};
 const register=write=>{
  const s=document.currentScript;if(s)s.iwReady=false;
  write();if(s)s.iwReady=true
@@ -31,7 +36,15 @@ const add={
  synthesis(rows){register(()=>store.synthesis.push(...rows))},
  terms(rows){register(()=>store.terms.push(...rows))}
 };
-const page=(id,p)=>base+(id.startsWith('ch91')?'cases':id.startsWith('ch92')?'gear':id.slice(0,4))+(p>1?'-'+p:'')+'.html#'+id;
+const page=(id,p)=>base+p+'.html#'+id;
+/* 검색 자료를 읽지 않은 쪽에서는 전체 메뉴에서 항목 이름을 찾는다. */
+function pageName(p){
+ if(p==='cases')return '사례 비교';
+ if(p==='gear')return '가전 점검표';
+ const key=/^step-([a-z0-9-]+?)(?:-\d+)?$/.exec(p)?.[1];
+ if(!key)return '';
+ return store.meta?.nodes?.find(n=>n[0]===key)?.[1]||document.querySelector('.tree a[href$="step-'+key+'.html"]')?.textContent||''
+}
 /* 저장소가 막힌 브라우저에서는 저장하지 못했다고 돌려준다. */
 const keep={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null||v===''?localStorage.removeItem(k):localStorage.setItem(k,v);return true}catch{return false}}};
 /* 검색. 비슷한 말을 함께 찾고, 붙여 쓴 말은 둘로 나눠 보고, 조사와 묻는 말은 뺀다. */
@@ -60,29 +73,51 @@ function find(query,docs){
  const order=a=>a.sort((a,b)=>b.rank-a.rank||a.i-b.i),full=order(rows.filter(r=>r.v.every(Boolean))),some=order(rows.filter(r=>!r.v.every(Boolean))),most=some.reduce((m,r)=>Math.max(m,r.part),0),close=some.filter(r=>r.part>=most*.6);
  return full.length?{rows:full,near:full.length<5?close.slice(0,6):[],words,loose:less}:{rows:close,near:[],words,loose:true}
 }
-function card(parent,e,showChapter,weak){
+function card(parent,e,weak=false){
+ if(store.meta?.release)return null;
  const c=el(parent,'div',null,'cite');c.dataset.memo=e.code;
  el(c,'small',[e.kind,e.space,e.trade].filter(Boolean).join(' · '),'meta');
  el(c,'strong',e.q);el(c,'p',e.claim);el(c,'p','현장 점검　'+e.check,'sub');
- const f=el(c,'small',null,'meta');link(f,store.meta.channels[e.channel]+' '+clock(e.a)+'–'+clock(e.b)+' ↗',watch(e.vid,e.a));f.append('　'+e.title);
- if(weak)el(c,'small','검색어는 영상 제목에만 있습니다.','meta');
+ const f=el(c,'small',null,'meta');link(f,store.meta.channels[e.channel]+' '+clock(e.a)+'부터 '+clock(e.b)+'까지',watch(e.vid,e.a));f.append('　'+e.title);
+ if(weak)el(c,'small','검색어는 원본 제목에만 있습니다.','meta');
  const uses=e.used.map(([id,p])=>[id,p,store.synthesis.find(x=>x[1]===id)?.[2]||document.querySelector('.toc a[href$="#'+id+'"]')?.textContent]);
- if(uses.length){const u=el(c,'small','이 근거를 쓴 의견　','meta');for(const [id,p,t] of uses){const a=el(u,'a',Number(id.slice(2,4))+'장 '+(t||'의견 보기'));a.href=page(id,p);u.append('　')}}
- else if(showChapter)for(const n of chaptersOf(e))if(n){f.append('　');const a=el(f,'a',n+'장');a.href=base+'ch'+String(n).padStart(2,'0')+'.html'}
+ if(uses.length){
+  const u=el(c,'small','이 근거를 쓴 의견　','meta');
+  for(const [id,p,t] of uses){
+   const a=el(u,'a',[pageName(p),t||'의견 보기'].filter(Boolean).join(' · '));
+   a.href=page(id,p);u.append('　')
+  }
+ }
  return c
 }
-const everything=async()=>Promise.all([...store.meta.chapters.map((c,i)=>chapter(i+1)),chapter(0)]).then(all=>[...new Map(all.flat().map(e=>[e.code,e])).values()]);
+/* 여러 장에 걸친 근거는 한 번만 보이고 연결된 의견은 모두 남긴다. */
+async function evidence(ns){
+ const rows=await Promise.all([...new Set(ns)].map(chapter)),byCode=new Map();
+ for(const e of rows.flat()){
+  const prev=byCode.get(e.code);
+  if(!prev){byCode.set(e.code,e);continue}
+  const used=new Map([...prev.used,...e.used].map(u=>[u[0],u]));
+  byCode.set(e.code,{...prev,used:[...used.values()]})
+ }
+ return [...byCode.values()]
+}
+const everything=async()=>{
+ if(!store.meta)await load('index.js');
+ if(store.meta.release)return [];
+ return evidence([...store.meta.chapters.map((_,i)=>i+1),0])
+};
 /* 근거 목록. 검색어가 영상 제목에만 있는 항목은 뒤로 보낸다. */
-function browser(root,rows,showChapter){
+function browser(root,rows){
+ if(store.meta?.release||!root)return;
  const pick=s=>root.querySelector('[data-f='+s+']'),out=root.querySelector('[data-hits]'),num=root.querySelector('[data-num]'),more=root.querySelector('[data-more]');
  const count=Object.create(null),spaces=rows.map(e=>new Set(e.space.split(/[·,\/]/).map(s=>s.trim()).filter(Boolean)));
  spaces.forEach(a=>a.forEach(s=>{count[s]=(count[s]||0)+1}));
  Object.entries(count).sort((a,b)=>b[1]-a[1]).forEach(([s,n])=>pick('space').add(new Option(s+' '+n,s)));
  store.meta.channels.forEach((c,i)=>{const n=rows.filter(e=>e.channel===i).length;if(n)pick('channel').add(new Option(c+' '+n,i))});
- if(pick('chapter'))store.meta.chapters.forEach((c,i)=>pick('chapter').add(new Option((i+1)+'. '+c.title,i+1)));
+ if(pick('chapter'))store.meta.chapters.forEach((c,i)=>pick('chapter').add(new Option(c.title,i+1)));
  const docs=rows.map((e,i)=>({e,i,f:[[4,norm(e.q+'|'+e.claim)],[3,norm([e.check,e.space,e.trade,e.kind,e.code].join('|'))],[.01,norm(e.title)]]}));
  let list=[],shown=0,loose=false;
- const next=e=>{const from=out.children.length;list.slice(shown,shown+40).forEach(r=>card(out,r.d.e,showChapter,r.s>0&&r.s<.1));shown=Math.min(shown+40,list.length);more.hidden=shown>=list.length;num.textContent=list.length.toLocaleString('ko-KR')+'건 중 '+shown.toLocaleString('ko-KR')+'건 표시'+(loose&&list.length?' · 낱말이 모두 들어간 근거가 없어 일부만 맞는 것을 보입니다.':'');if(e)out.children[from]?.querySelector('a').focus()};
+ const next=e=>{const from=out.children.length;list.slice(shown,shown+40).forEach(r=>card(out,r.d.e,r.s>0&&r.s<.1));shown=Math.min(shown+40,list.length);more.hidden=shown>=list.length;num.textContent=list.length.toLocaleString('ko-KR')+'건 중 '+shown.toLocaleString('ko-KR')+'건 표시'+(loose&&list.length?' · 낱말이 모두 들어간 근거가 없어 일부만 맞는 것을 보입니다.':'');if(e)out.children[from]?.querySelector('a').focus()};
  const run=()=>{
   const sp=pick('space').value,ch=pick('channel').value,kd=pick('kind').value,cp=pick('chapter')?.value;
   const found=find(pick('q').value,docs.filter(({e,i})=>(!sp||spaces[i].has(sp))&&(ch===''||e.channel===Number(ch))&&(!kd||e.kind.includes(kd))&&(!cp||chaptersOf(e).includes(Number(cp)))));
@@ -119,9 +154,9 @@ function memo(){
    if(note.hasAttribute('role')){note.removeAttribute('role');note.textContent=hint}
   }catch{warn('메모를 저장하지 못했습니다.')}
  };
- const name=()=>base?'첫 화면':document.title.replace(/ · InteriorWiki$/,'');
+ const name=()=>pageName(document.body.dataset.node?'step-'+document.body.dataset.node:here.replace(/\.html$/,''))||(base?'첫 화면':document.title.replace(/ · InteriorWiki$/,''));
  /* 다른 쪽에 남긴 메모. 쪽마다 따로 저장하므로 어디에 남겼는지 함께 보인다. */
- const others=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith('iw-memo:')||k===key)continue;const file=k.slice(8),list=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(list)||!list.length)continue;const home=/^(index|InteriorWiki)\.html$/.test(file);out.push({list,url:home?(base?'':'../')+file:base+file,name:keep.get('iw-name:'+file)||(home?'첫 화면':file)})}}catch{}return out.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}))};
+ const others=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith('iw-memo:')||k===key)continue;const file=k.slice(8),list=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(list)||!list.length)continue;const home=/^(index|InteriorWiki)\.html$/.test(file);out.push({list,url:home?(base?'':'../')+file:base+file,name:pageName(file.replace(/\.html$/,''))||keep.get('iw-name:'+file)||(home?'첫 화면':file)})}}catch{}return out.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}))};
  const paint=()=>{
   side.replaceChildren();el(side,'h2','메모');side.append(note);
   const bar=el(side,'div',null,'buttons'),copy=el(bar,'button','메모 모두 복사'),plus=el(bar,'button','새 메모 쓰기'),close=el(bar,'button','닫기');
@@ -141,7 +176,7 @@ function memo(){
  };
  /* 좁은 화면에서는 메모가 화면을 덮는다. 뒤로 가기를 누르면 쪽을 떠나지 않고 메모만 닫게 방문 기록을 하나 더한다. */
  let mark='',undo=false;
- const show=()=>{side.hidden=false;if(narrow.matches&&!mark)try{history.pushState({memo:1},'');mark=location.href}catch{}};
+ const show=()=>{side.hidden=false;if(matchMedia('(width < 1100px)').matches&&!mark)try{history.pushState({memo:1},'');mark=location.href}catch{}};
  const hide=()=>{side.hidden=true;if(mark){mark='';undo=true;history.back()}},shut=()=>{hide();open.focus()};
  addEventListener('popstate',e=>{
   if(undo){undo=false;e.stopImmediatePropagation();return}
@@ -149,7 +184,7 @@ function memo(){
   if(e.state?.memo){e.stopImmediatePropagation();undo=true;history.back()}
  },true);
  open.onclick=()=>{if(!side.hidden){hide();return}paint();show();(side.querySelector('textarea')||side.querySelectorAll('.buttons button')[1]).focus()};
- document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!side.hidden)shut()});
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!side.hidden&&!document.querySelector('dialog[open]'))shut()});
  const select=ev=>{
   if(ev.target===pop||document.activeElement===pop)return;
   const s=getSelection(),q=String(s).trim();
@@ -166,23 +201,223 @@ function memo(){
  });
  count()
 }
-/* 쉬운 설명은 결론, 할 일, 낱말 풀이를 먼저 보이고 전문가 설명은 이유와 사례까지 펼친다. 고른 방식은 모든 장에 이어진다. */
-const reading=root=>{
- const a=document.getElementById('simple'),b=document.getElementById('expert');if(!a||!b)return;
- const set=(x,open=true)=>{root.classList.toggle('advanced',x);a.setAttribute('aria-pressed',String(!x));b.setAttribute('aria-pressed',String(x));if(open)root.querySelectorAll('details.why').forEach(d=>d.open=x);const f=document.getElementById('flip');if(f)f.textContent=x?'이유 접기':'이유까지 펼치기';const h=document.getElementById('modehint');if(h)h.textContent=x?'이유와 사례, 도면·기록과 대조할 항목까지 봅니다.':'결론, 할 일, 낱말 풀이를 먼저 봅니다.'};
- const flip=document.getElementById('flip');
- /* 설명을 펼치거나 접어도 읽던 자리는 그대로 둔다. */
- const turn=x=>{const at=[...root.querySelectorAll('.two,.entry[open]')].find(e=>e.getBoundingClientRect().bottom>innerHeight*.35),y=at?.getBoundingClientRect().top;set(x);keep.set('iw-mode',x?'expert':'');if(at)scrollBy({top:at.getBoundingClientRect().top-y,behavior:'instant'})};
- a.onclick=()=>turn(false);b.onclick=()=>turn(true);if(flip)flip.onclick=()=>turn(!root.classList.contains('advanced'));
- const x=keep.get('iw-mode')==='expert';set(x,x);
- let shut=[];addEventListener('beforeprint',()=>{shut=[...root.querySelectorAll('details.why:not([open])')];shut.forEach(d=>d.open=true)});addEventListener('afterprint',()=>shut.forEach(d=>d.open=false))
-};
-/* 좁은 화면에서는 그림이 결론 바로 뒤에 온다. 키보드와 화면 읽기 프로그램도 같은 순서로 읽게 자리를 옮긴다. */
-const narrow=matchMedia('(max-width:1020px)'),flow=()=>document.querySelectorAll('.two').forEach(t=>{const see=t.querySelector('.see'),lead=t.querySelector(':scope>.say>.lead');if(see&&lead)narrow.matches?lead.after(see):t.append(see)});
-flow();narrow.addEventListener('change',flow);
+/* 인쇄할 때만 접힌 설명을 펼친다. */
+let shut=[];
+addEventListener('beforeprint',()=>{
+ shut=[...document.querySelectorAll('main details.why:not([open]),main details.bycrew:not([open])')];
+ shut.forEach(d=>d.open=true)
+});
+addEventListener('afterprint',()=>shut.forEach(d=>d.open=false));
+
+/* 계단식 메뉴와 서랍은 같은 nav를 쓴다. */
+const side=document.getElementById('side'),topbar=document.querySelector('.top');
+const drawer=el(document.body,'dialog',null,'drawer');
+drawer.setAttribute('aria-label','메뉴');
+if(side&&topbar){
+ const wide=matchMedia('(min-width:1100px)'),triggers=[...document.querySelectorAll('[data-side-open]')];
+ const input=document.getElementById('sideQuery'),count=document.getElementById('sideCount');
+ const groups=[...side.querySelectorAll(':scope>details,:scope>section')];
+ const single=side.querySelector(':scope>a');
+ let opener,saved;
+ function locate(){
+  const a=side.querySelector('[aria-current]');
+  if(!a||!a.getClientRects().length)return;
+  const r=a.getBoundingClientRect(),s=side.getBoundingClientRect();
+  if(r.top<s.top+64||r.bottom>s.bottom-16)side.scrollTop+=r.top-s.top-side.clientHeight/3
+ }
+ function filter(){
+  const w=norm(input.value);let n=0;
+  if(w&&!saved)saved=groups.map(g=>g.open);
+  groups.forEach((g,i)=>{
+   const label=norm(g.querySelector('summary,h2').textContent),links=[...g.querySelectorAll('a')];
+   for(const a of links){
+    a.hidden=!!w&&!label.includes(w)&&!norm(a.textContent).includes(w);
+    if(!a.hidden)n++
+   }
+   g.hidden=links.every(a=>a.hidden);
+   if(g.tagName==='DETAILS'&&(w||saved))g.open=w?!g.hidden:saved[i]
+  });
+  if(single){single.hidden=!!w&&!norm(single.textContent).includes(w);if(!single.hidden)n++}
+  count.textContent=w?(n?n+'개를 찾았습니다.':'맞는 메뉴가 없습니다.'):'';
+  if(!w)saved=null
+ }
+ function dock(){
+  const pinned=wide.matches&&!topbar.hasAttribute('data-home');
+  if(drawer.open)drawer.close();
+  if(pinned)topbar.after(side);else drawer.append(side);
+  triggers.forEach(a=>{
+   if(pinned)a.removeAttribute('aria-expanded');else a.setAttribute('aria-expanded','false')
+  });
+  if(pinned)requestAnimationFrame(locate)
+ }
+ function current(){
+  if(!topbar.hasAttribute('data-home'))return;
+  const hash=location.hash.slice(1),view=new URLSearchParams(hash).get('v')||hash;
+  for(const a of side.querySelectorAll('a[href^="#"]')){
+   if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+  }
+ }
+ input.addEventListener('input',filter);
+ triggers.forEach(a=>a.addEventListener('click',e=>{
+  if(!drawer.contains(side)||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();opener=a;current();
+  drawer.showModal();triggers.forEach(b=>b.setAttribute('aria-expanded','true'));
+  input.focus({preventScroll:true});requestAnimationFrame(locate)
+ }));
+ document.getElementById('sideClose').onclick=()=>drawer.close();
+ drawer.addEventListener('click',e=>{
+  if(e.target===drawer||e.target.closest('a[href]'))drawer.close()
+ });
+ drawer.addEventListener('close',()=>{
+  triggers.forEach(a=>a.setAttribute('aria-expanded','false'));
+  if(opener?.getClientRects().length&&!document.querySelector('dialog[open]'))opener.focus({preventScroll:true});
+  opener=null
+ });
+ wide.addEventListener('change',dock);addEventListener('hashchange',current);
+ current();dock()
+}
+
+/* 찾기 창을 처음 열 때만 코드를 읽는다. */
+let finder;
+function loadFind(){
+ return finder??=new Promise((resolve,reject)=>{
+  const s=el(null,'script');s.src=base+'find.js';
+  const fail=()=>{finder=null;s.remove();reject(new Error('find.js'))};
+  s.onload=()=>window.IW.search?resolve(window.IW.search):fail();s.onerror=fail;
+  document.head.append(s)
+ })
+}
+async function openFind(value=''){
+ if(drawer.open)drawer.close();
+ try{(await loadFind()).open(value)}catch{
+  let msg=document.getElementById('findError');
+  if(!msg){msg=el(null,'p',null,'notice');msg.id='findError';msg.setAttribute('role','alert');topbar?.after(msg)}
+  msg.textContent='찾기 창을 열지 못했습니다. wiki 폴더의 위치를 확인해 주세요.';
+  msg.scrollIntoView({block:'nearest'});
+  finder=null
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-find-open]');
+ if(b){e.preventDefault();openFind(b.dataset.findOpen||'')}
+});
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.repeat||e.altKey)return;
+ const typing=e.target.matches?.('input,textarea,select')||e.target.isContentEditable;
+ const shortcut=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k';
+ if(!shortcut&&(e.key!=='/'||typing||e.ctrlKey||e.metaKey||e.shiftKey))return;
+ e.preventDefault();
+ const q=document.querySelector('.finder[open] input');
+ if(q){q.focus();q.select()}else openFind()
+});
 /* 밝은 화면으로 시작하고, 고른 화면은 이 브라우저에 남긴다. */
 const root=document.documentElement,lamp=document.getElementById('look'),lit=dark=>{if(dark)root.dataset.look='dark';else delete root.dataset.look;lamp.setAttribute('aria-pressed',String(dark));lamp.title=dark?'밝은 화면으로':'어두운 화면으로'};
 if(lamp){lit(root.dataset.look==='dark');lamp.onclick=()=>{const dark=root.dataset.look!=='dark';lit(dark);keep.set('iw-look',dark?'dark':'')}}
+/* 공사 방식은 저장소를 쓸 수 없어도 현재 쪽에 적용한다. */
+const chooser=document.getElementById('way'),choices=document.querySelectorAll('button[data-way-set]');
+function target(){
+ if(!location.hash)return null;
+ try{return document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{return null}
+}
+function revealCrew(){
+ const dest=target();
+ let box=dest?.closest('details.bycrew'),opened=false;
+ while(box){
+  if(!box.open){box.open=true;opened=true}
+  box=box.parentElement?.closest('details.bycrew')
+ }
+ if(opened)dest.scrollIntoView({block:'start'})
+}
+function applyWay(value,write=false){
+ const v=value==='turn'||value==='self'?value:'',before=root.dataset.way||'';
+ if(v)root.dataset.way=v;else delete root.dataset.way;
+ if(write)keep.set('iw-way',v);
+ if(chooser)chooser.value=v;
+ choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.waySet===v)));
+ document.querySelectorAll('details.bycrew').forEach(d=>d.open=v!=='turn');
+ revealCrew();
+ if(before!==v)document.dispatchEvent(new CustomEvent('iw-way',{detail:v}))
+}
+const way={get:()=>root.dataset.way||'',set:v=>applyWay(v,true)};
+if(chooser)chooser.addEventListener('change',()=>way.set(chooser.value));
+choices.forEach(b=>b.addEventListener('click',()=>way.set(b.dataset.waySet)));
+addEventListener('storage',e=>{if(e.key==='iw-way'||e.key===null)applyWay(e.key===null?'':e.newValue)});
+addEventListener('pageshow',e=>{if(e.persisted)applyWay(keep.get('iw-way'))});
+addEventListener('hashchange',revealCrew);
+document.addEventListener('click',e=>{
+ const a=e.target.closest?.('a[href]');
+ if(a?.hash&&a.href===location.href)revealCrew()
+});
+applyWay(keep.get('iw-way'));
+
+/* 쪽의 제목을 모아 목차를 만들고 읽는 위치를 표시한다. */
+const tocWide=matchMedia('(min-width:1620px)');
+let serial=0;
+function contents(main){
+ const title=main.querySelector('h1');
+ const headings=[...main.querySelectorAll('h2,article.syn h3')].filter(h=>!h.closest('nav,.toc,.needs'));
+ if(!title||headings.length<3)return;
+ if(document.querySelector('.order-toc'))return;
+  const toc=el(null,'details',null,'toc');el(toc,'summary','이 쪽의 목차');
+ const nav=el(toc,'nav');nav.setAttribute('aria-label','이 쪽의 목차');
+ const used=new Set();
+ const rows=headings.map(h=>{
+  const article=h.closest('article.syn');
+  const dest=h.tagName==='H3'&&article?.id&&!used.has(article)?article:h;
+  used.add(dest);
+  if(!dest.id){let id;do{id='iw-heading-'+(++serial)}while(document.getElementById(id));dest.id=id}
+  const a=el(nav,'a',h.textContent.trim(),h.tagName==='H3'?'subhead':'');
+  a.href='#'+encodeURIComponent(dest.id);
+  a.addEventListener('click',()=>{
+   for(let d=dest.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;
+   if(!tocWide.matches)toc.open=false
+  });
+  return {h,dest,a}
+ });
+ let active,busy=false;
+ function look(){
+  busy=false;
+  const visible=title.getClientRects().length>0;
+  let current,first,count=0;
+  const line=Math.max(96,innerHeight*.28);
+  for(const r of rows){
+   const hidden=!!r.h.closest('[hidden]')||!!r.h.closest('html[data-way=turn] .for-self,html[data-way=self] .for-turn');
+   if(r.a.hidden!==hidden)r.a.hidden=hidden;
+   if(hidden)continue;
+   count++;
+   if(!r.dest.getClientRects().length)continue;
+   first??=r;
+   if(r.dest.getBoundingClientRect().top<=line)current=r
+  }
+  const none=!visible||count<3;if(toc.hidden!==none)toc.hidden=none;
+  current??=first;
+  if(current===active)return;
+  active?.a.removeAttribute('aria-current');active=current;
+  if(!active)return;
+  active.a.setAttribute('aria-current','location');
+  if(tocWide.matches&&toc.open&&!toc.hidden){
+   const r=active.a.getBoundingClientRect(),s=toc.getBoundingClientRect();
+   if(r.top<s.top||r.bottom>s.bottom)toc.scrollTop+=r.top-s.top-64
+  }
+ }
+ function update(){if(!busy){busy=true;requestAnimationFrame(look)}}
+ function place(){
+  if(tocWide.matches)document.body.append(toc);else title.after(toc);
+  toc.open=tocWide.matches;active?.a.removeAttribute('aria-current');active=null;update()
+ }
+ tocWide.addEventListener('change',place);
+ addEventListener('scroll',update,{passive:true});addEventListener('resize',update);
+ document.addEventListener('iw-way',update);document.addEventListener('iw-need',update);
+ document.addEventListener('toggle',update,true);
+ new ResizeObserver(update).observe(main);
+ new MutationObserver(update).observe(main,{subtree:true,attributes:true,attributeFilter:['hidden']});
+ place()
+}
+const views=[...document.querySelectorAll('main .view,main.view')];
+for(const main of views.length?views:document.querySelectorAll('main'))contents(main);
+/* 뒤로 가기로 돌아온 쪽은 그 사이 다른 쪽에서 바꾼 기록을 모른다. 바뀌었으면 다시 연다. */
+let leaving='';const records=()=>{try{return JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('iw-')).sort())}catch{return ''}};
+addEventListener('pagehide',()=>{leaving=records()});addEventListener('pageshow',e=>{if(e.persisted&&leaving!==records())location.reload()});
 /* 좁은 화면에서 아래로 읽는 동안에는 위쪽 막대를 감춘다. */
 let seen=0;addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-seen)<12)return;document.body.classList.toggle('away',y>seen&&y>200);document.body.classList.toggle('deep',y>500);seen=y},{passive:true});
 /* 마감한 집과 벽 속을 밀어서 비교한다. 처음 한 번만 짧게 열어 보이고, 손을 대면 바로 멈춘다. */
@@ -200,5 +435,5 @@ if(peel&&knob){
  const warm=k=>peel.querySelectorAll('.pin').forEach(a=>a.classList.toggle('hot',a.dataset.room===k));
  peel.addEventListener('pointerover',e=>warm(e.target.closest('[data-room]')?.dataset.room));peel.addEventListener('pointerleave',()=>warm())
 }
-return {store,norm,find,page,keep,clock,el,link,watch,load,chapter,everything,add,card,browser,save,memo,reading}
+return {base,store,norm,find,page,pageName,way,keep,clock,el,link,watch,load,loadFind,openFind,target,revealCrew,chapter,evidence,everything,add,card,browser,save,memo}
 })();

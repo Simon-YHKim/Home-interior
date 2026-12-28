@@ -1,7 +1,7 @@
 """사이트를 올리기 전에 확인한다. 파이썬 기본 기능만 쓴다. 문제가 하나라도 있으면 종료 코드 1.
 
 python tools/check_site.py [site]
-깨진 링크와 앵커, 겹치는 id, 태그 균형, 바깥에서 불러오는 자원, 영상 장면, 개인정보로 보이는 글, 파일 크기를 센다.
+깨진 링크와 앵커, 겹치는 id, 태그 균형, 바깥에서 불러오는 자원, 영상 링크와 근거 자료, 개인정보로 보이는 글, 파일 크기를 센다.
 """
 from html.parser import HTMLParser
 from pathlib import Path
@@ -15,6 +15,9 @@ LIMIT = 400 * 1024
 VOID = set("area base br col embed hr img input link meta source track wbr".split())
 # 닫지 않아도 되는 태그라 균형을 세지 않는다
 LOOSE = set("p li td th tr thead tbody option dt dd path circle rect line polyline polygon ellipse use stop image".split())
+# 공개판에는 영상으로 가는 링크, 영상 이야기, 근거 자료 파일을 두지 않는다
+VIDEO = re.compile(r"youtube\.com|youtu\.be|ytimg\.com|유튜브|영상 사례|영상 근거|근거 구간", re.I)
+VIDEO_FILE = re.compile(r"(?:ev-\d+-\d+|videos-\d+)\.js")
 PRIVATE = {
     "이메일": re.compile(r"[\w.+-]+@(?!2x)[\w-]+\.[a-z]{2,}", re.I),
     "전화번호": re.compile(r"(?<![\d.,-])01[016789][- .]?\d{3,4}[- .]\d{4}(?!\d)"),
@@ -97,12 +100,16 @@ def main():
         name = p.relative_to(ROOT).as_posix()
         if "shots" in p.relative_to(ROOT).parts:
             bad.append(f"{name}: 영상 장면은 올리지 않습니다")
+        if VIDEO_FILE.fullmatch(p.name):
+            bad.append(f"{name}: 영상 근거 자료는 올리지 않습니다")
         if p.suffix in (".html", ".js", ".css", ".json", ".webmanifest", ".txt", ".xml"):
             text = p.read_text(encoding="utf-8")
             if p.stat().st_size > LIMIT:
                 bad.append(f"{name}: {p.stat().st_size // 1024}KB")
             if re.search(r"""url\(\s*['"]?(?:https?:)?//""", text):
                 bad.append(f"{name}: 스타일이 바깥 주소를 부릅니다")
+            if m := VIDEO.search(text):
+                bad.append(f"{name}: 영상 이야기 {text[max(0, m.start() - 30):m.end() + 20]!r}")
             if p.name != "IWSans-OFL.txt":
                 for what, rule in PRIVATE.items():
                     m = rule.search(text)
