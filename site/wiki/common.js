@@ -458,7 +458,7 @@ applyWay(keep.get('iw-way'));
 /* 지금 항목 아래에 이 쪽의 제목을 모은다. */
 function contents(main,locate,input,outlines){
  const title=main.querySelector('h1');
- const headings=[...main.querySelectorAll('h2,h3')].filter(h=>!h.closest('nav,.needs')&&h.textContent.trim());
+ const headings=[...main.querySelectorAll('h2,h3')].filter(h=>!h.closest('nav,.needs,[data-nolist]')&&h.textContent.trim());
  if(!title||!headings.length)return;
  const here=document.getElementById('sideHere'),tree=el(null,'div',null,'outline');
  tree.setAttribute('role','group');tree.setAttribute('aria-label','이 쪽의 목차');tree.hidden=true;
