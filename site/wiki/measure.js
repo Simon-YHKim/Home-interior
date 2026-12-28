@@ -185,6 +185,8 @@
     }
     if ($('name') !== active) $('name').value = room.name;
     if ($('memo') !== active) $('memo').value = room.memo;
+    $('photos').dataset.photo = 'measure:' + room.id;
+    IW.photo?.mount($('photos'));
     for (const f of currentFields()) {
       if (f.input !== active) f.input.value = room.at[f.key] ?? '';
       validate(f);
