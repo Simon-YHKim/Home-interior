@@ -137,7 +137,7 @@
  const xml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
  // 지도 앱에서 여는 KML. 자리를 찾지 못한 곳은 주소만 적어 지도 앱이 찾게 한다.
  IW.pinfile=(all,title)=>`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(title)}</name>\n`+all.map(p=>
-  `<Placemark><name>${xml(p.name)}</name>`+(p.lon==null||p.rough?`<address>${xml(p.addr)}</address>`:'')+
-  `<description>${xml([p.addr,'시간: '+p.info.시간,'예약: '+p.info.예약,'주차: '+p.info.주차].join('\n'))}</description>`+
-  (p.lon==null||p.rough?'':`<Point><coordinates>${p.lon},${p.lat},0</coordinates></Point>`)+'</Placemark>').join('\n')+'\n</Document></kml>\n';
+  `<Placemark><name>${xml(p.name)}</name>`+(p.lon==null?`<address>${xml(p.addr)}</address>`:'')+
+  `<description>${xml([p.addr,'시간: '+p.info.시간,'예약: '+p.info.예약,'주차: '+p.info.주차,p.rough&&p.lon!=null&&'핀은 대강의 자리입니다. 찾아갈 때는 주소를 씁니다.'].filter(Boolean).join('\n'))}</description>`+
+  (p.lon==null?'':`<Point><coordinates>${p.lon},${p.lat},0</coordinates></Point>`)+'</Placemark>').join('\n')+'\n</Document></kml>\n';
 })();
