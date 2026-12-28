@@ -233,7 +233,8 @@
     return next
    }
   }
-  pending.push(op);recent=recent.filter(r=>Date.now()-r[0]<3000);recent.push([Date.now(),op]);
+  pending.push(op);
+  recent.push({at:Date.now(),put:list.filter(id=>!before.includes(id)),cut:before.filter(id=>!list.includes(id))});recent=recent.slice(-200);
   if(writable){
    if(keep.set(storageKey,JSON.stringify({v:1,list}))){pending=[];warn.textContent=''}
    else warn.textContent=unavailable
@@ -366,9 +367,9 @@
  addEventListener('afterprint',endPrint);
  addEventListener('storage',e=>{
   if(e.key!==storageKey&&e.key!==null)return;
-  // 두 창이 같은 순간에 저장하면 나중 것이 앞의 것을 덮는다. 방금 이 창에서 바꾼 것이 빠졌으면 다시 넣는다.
+  // 두 창이 같은 순간에 저장하면 나중 것이 앞의 것을 덮는다. 방금 이 창에서 담거나 뺀 것이 되돌아갔으면 그것만 다시 맞춘다.
   if(latest()&&e.key){
-   const kept=recent.filter(r=>Date.now()-r[0]<3000).reduce((ids,r)=>r[1](ids),list);
+   const kept=recent.filter(r=>Date.now()-r.at<1500).reduce((ids,r)=>[...ids.filter(id=>!r.cut.includes(id)),...r.put.filter(id=>!ids.includes(id))],list);
    if(kept.join('|')!==list.join('|')&&keep.set(storageKey,JSON.stringify({v:1,list:kept})))list=kept
   }
   paint();msg.textContent='다른 창에서 바꾼 기록을 확인했습니다.'

@@ -76,14 +76,16 @@
    picked=g.all.map(p=>p.id);draw();paint(g.all);card.focus({preventScroll:true})
   }
   const focusFirst=()=>pins.querySelector('.pm-pin')?.focus({preventScroll:true});
+  let relabel=[];
   function paint(all){
-   card.hidden=false;card.replaceChildren();
+   card.hidden=false;card.replaceChildren();relabel=[];
    for(const p of all){
     const d=el(card,'div');el(d,'b',p.name);el(d,'p',p.addr);
     el(d,'p','시간: '+p.info.시간);el(d,'p','예약: '+p.info.예약+' · 주차: '+p.info.주차);
     if(p.rough)el(d,'p','건물 번호까지는 찾지 못해 길 가운데에 표시했습니다. 찾아갈 때는 주소를 씁니다.','sub');
     const bar=el(d,'div',null,'br-actions');
-    const s=button(bar,isSaved(p.id)?'가 볼 곳에서 빼기':'가 볼 곳에 담기',()=>{toggle(p.id);s.textContent=isSaved(p.id)?'가 볼 곳에서 빼기':'가 볼 곳에 담기'});
+    const s=button(bar,'',()=>toggle(p.id)),name=()=>{s.textContent=isSaved(p.id)?'가 볼 곳에서 빼기':'가 볼 곳에 담기'};
+    name();relabel.push(name);
     button(bar,'목록에서 보기',()=>jump(p.id));
     if(p.map)link(bar,'길 찾기',p.map)
    }
@@ -129,7 +131,7 @@
     if(picked&&!has.some(p=>picked.includes(p.id))){picked=null;card.hidden=true}
     if(move==='fit'){if(size.w)fit(has);else list.wait=has}else if(move==='all')act.all();else draw()
    },
-   refresh:draw
+   refresh(){draw();for(const name of relabel)name()}
   }
  };
  const xml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
