@@ -44,7 +44,7 @@
     save.setAttribute('aria-label',name+' 가 볼 곳에 담기');
     const p={id,key,row,group,region,city,name,addr,info,save,
      text:words+'|'+norm([branch,group,addr].join('|')),
-     free:norm(info.예약)==='예약없이',parking:info.주차!=='전화로 확인'&&!/불가|없/.test(info.주차)};
+     free:norm(info.예약)==='예약없이',parking:row.hasAttribute('data-p')};
     places.push(p);if(!catalog.has(id))catalog.set(id,p);
     return p
    });
