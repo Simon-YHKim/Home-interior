@@ -399,7 +399,11 @@
   const storage = get('mat-storage');
   const blocked = new Set();
   const strings = new Set();
+  const saved = new Map();
+  const bindings = new Map();
+  const specViews = new Map();
   const invalid = new Map();
+  const conflict = '다른 창에서 기록이 바뀌어 이번 변경을 저장하지 못했습니다.';
   const roomViews = new Map();
   const rowViews = new Map();
   let result;
@@ -415,30 +419,42 @@
     }
   }
 
-  function read(key, fallback, check, title) {
+  function empty(key) {
+    return key === 'iw-rooms' ? { v: 1, rooms: [] } :
+      { v: 1, rooms: {}, specs: {}, checks: {} };
+  }
+
+  function read(key) {
+    const rooms = key === 'iw-rooms';
+    const title = rooms ? '실측표' : '자재';
+    let raw;
     try {
-      let value = IW.keep.get(key);
-      if (value === null || value === undefined || value === false) {
-        let raw;
-        try {
-          raw = window.localStorage.getItem(key);
-        } catch (error) {
-          message(failure);
-          return fallback;
-        }
-        if (raw === null) return fallback;
-        value = JSON.parse(raw);
-      } else if (typeof value === 'string') {
+      const value = IW.keep.get(key);
+      if (typeof value === 'string') {
         strings.add(key);
-        value = JSON.parse(value);
+        raw = value;
+      } else if (value == null || value === false) {
+        raw = window.localStorage.getItem(key);
+      } else {
+        raw = JSON.stringify(value);
       }
-      if (!check(value)) throw new Error('invalid');
+    } catch (error) {
+      saved.delete(key);
+      blocked.add(key);
+      message(failure);
+      return;
+    }
+    if (saved.has(key) && saved.get(key) === raw) return;
+    saved.set(key, raw);
+    try {
+      const value = raw === null ? empty(key) : JSON.parse(raw);
+      if (!(rooms ? roomsValid(value) : stuffValid(value))) throw new Error('invalid');
+      blocked.delete(key);
       return value;
     } catch (error) {
       blocked.add(key);
       message(`저장된 ${title} 자료가 깨져 새로 시작합니다. 기존 자료는 지우지 않습니다.`);
       message(failure);
-      return fallback;
     }
   }
 
@@ -471,10 +487,8 @@
     );
   }
 
-  const record = read('iw-rooms', { v: 1, rooms: [] }, roomsValid, '실측표');
-  const state = read('iw-stuff', {
-    v: 1, rooms: {}, specs: {}, checks: {}
-  }, stuffValid, '자재');
+  let record = read('iw-rooms') || empty('iw-rooms');
+  let state = read('iw-stuff') || empty('iw-stuff');
 
   function save(key) {
     if (blocked.has(key)) return;
@@ -486,15 +500,58 @@
         strings.add(key);
         ok = IW.keep.set(key, JSON.stringify(value));
       }
-      if (!ok) message(failure);
+      if (!ok) {
+        message(failure);
+        return;
+      }
+      saved.set(key, JSON.stringify(value));
+      for (const field of bindings.values()) {
+        if (field.store === key) field.pending = false;
+      }
     } catch (error) {
       message(failure);
     }
   }
 
-  function changed(key) {
+  function change(keys, update, input) {
+    sync(input);
+    if ((input && !bindings.has(input)) || update() === false) {
+      message(conflict);
+    } else {
+      for (const key of keys) save(key);
+    }
     refresh();
-    save(key);
+  }
+
+  function bind(input, store, target, key, validate) {
+    const checkbox = input.type === 'checkbox';
+    const typing = input.type === 'text';
+    function show() {
+      if (checkbox) input.checked = target[key] === true;
+      else input.value = target[key] == null ? '' : String(target[key]);
+      if (validate) validate(false);
+    }
+    function apply() {
+      if (validate) validate(true);
+      else target[key] = checkbox ? input.checked : input.value;
+    }
+    const field = { store, show, apply };
+    bindings.set(input, field);
+    show();
+    input.addEventListener(typing ? 'input' : 'change', () => {
+      if (!bindings.has(input)) return;
+      change([store], () => {
+        field.pending = !blocked.has(store);
+        field.editing = typing && document.activeElement === input;
+        field.deferred = false;
+        apply();
+      }, input);
+    });
+    if (typing) input.addEventListener('blur', () => {
+      field.editing = false;
+      if (field.deferred && !field.pending) show();
+      field.deferred = false;
+    });
   }
 
   function button(parent, title, action) {
@@ -520,7 +577,6 @@
     input.inputMode = integer ? 'numeric' : 'decimal';
     input.autocomplete = 'off';
     input.maxLength = 18;
-    input.value = target[key] == null ? '' : String(target[key]);
     const error = el(box, 'small', '', 'mat-error');
     error.id = `mat-error-${++errorId}`;
     error.hidden = true;
@@ -541,12 +597,10 @@
       if (update) {
         if (empty) delete target[key];
         else target[key] = good ? value : null;
-        changed(storageKey);
       }
     }
 
-    validate(false);
-    input.addEventListener('input', () => validate(true));
+    bind(input, storageKey, target, key, validate);
     return input;
   }
 
@@ -554,11 +608,7 @@
     const input = el(label(parent, title), 'input', '');
     input.type = 'text';
     input.maxLength = 80;
-    input.value = target[key] || '';
-    input.addEventListener('input', () => {
-      target[key] = input.value;
-      changed(storageKey);
-    });
+    bind(input, storageKey, target, key);
     return input;
   }
 
@@ -568,23 +618,17 @@
       const option = el(input, 'option', name);
       option.value = value;
     }
-    input.value = target[key];
-    input.addEventListener('change', () => {
-      target[key] = input.value;
-      changed('iw-stuff');
-    });
+    bind(input, 'iw-stuff', target, key);
   }
 
   function check(parent, title, target, key, after) {
     const box = el(parent, 'label', '');
     const input = el(box, 'input', '');
     input.type = 'checkbox';
-    input.checked = target[key] === true;
+    bind(input, 'iw-stuff', target, key);
     el(box, 'span', title);
-    input.addEventListener('change', () => {
-      target[key] = input.checked;
-      if (after) after(input.checked);
-      changed('iw-stuff');
+    if (after) input.addEventListener('change', () => {
+      if (bindings.has(input)) after(input.checked);
     });
     return input;
   }
@@ -599,6 +643,11 @@
       const holder = root.querySelector(`[data-spec="${item.k}"]`);
       const f = { ...item.f, ...state.specs[item.k] };
       if (item.f.unit) f.unit = item.f.unit;
+      const previous = specViews.get(item.k);
+      if (previous) {
+        state.specs[item.k] = replace(previous.f, f);
+        continue;
+      }
       state.specs[item.k] = f;
       const details = el(holder, 'details', '');
       const summary = el(details, 'summary', '규격 바꾸기');
@@ -618,8 +667,8 @@
         for (const [name, w, len] of item.kinds) {
           button(buttons, name, () => {
             inputs.w.value = String(w);
-            inputs.len.value = String(len);
             inputs.w.dispatchEvent(new Event('input'));
+            inputs.len.value = String(len);
             inputs.len.dispatchEvent(new Event('input'));
           });
         }
@@ -630,8 +679,7 @@
         text(display, good ? `${specification(item, f)}, 여유 ${fmt(f.loss)}%` : '규격을 확인하세요.');
         if (!good) details.open = true;
       };
-      fields.addEventListener('input', sync);
-      sync();
+      specViews.set(item.k, { f, sync });
     }
   }
 
@@ -665,7 +713,7 @@
     const view = {
       name: el(summary, 'span', '', 'mat-name'),
       metric: el(summary, 'small', ''),
-      splits: [], room
+      splits: [], room, box, pick
     };
     roomViews.set(room.id, view);
 
@@ -709,7 +757,7 @@
       const proofFields = el(proof, 'div', '', 'fields');
       const up = numeric(proofFields, '벽 방수 높이(mm)', pick, 'up');
       const heightNote = el(proof, 'p', '', 'mat-error');
-      view.proof = { pick, up, heightNote };
+      view.proof = { pick, up, heightNote, proof };
       el(proof, 'p', '바닥 전체와 벽 아래 300mm를 기본으로 셉니다. 샤워 벽은 시공할 높이에 맞춰 직접 고치세요.', 't-note');
       proof.hidden = !pick.proof;
       check(checks, '도막방수', pick, 'proof', checked => {
@@ -725,15 +773,15 @@
     el(film, 'summary', '인테리어 필름');
     el(film, 'p', '문이나 가구에 붙일 면을 하나씩 적습니다. 제품 폭보다 넓으면 여러 폭으로 나누어 셉니다.', 't-note');
     const faces = el(film, 'div', '');
+    view.faces = faces;
     for (const face of pick.films) addFace(faces, pick, view, face);
     const actions = el(film, 'div', '', 't-act');
-    button(actions, '붙일 면 더하기', () => {
+    button(actions, '붙일 면 더하기', () => change(['iw-stuff'], () => {
+      if (roomViews.get(room.id) !== view) return false;
       const face = { name: '', n: 1 };
       pick.films.push(face);
-      const input = addFace(faces, pick, view, face);
-      changed('iw-stuff');
-      input.focus();
-    });
+      addFace(faces, pick, view, face).focus();
+    }));
 
     const count = el(box, 'details', '');
     el(count, 'summary', '도기·수전·조명·콘센트 개수');
@@ -837,6 +885,7 @@
   }
 
   function refresh() {
+    for (const view of specViews.values()) view.sync();
     result = estimate(state, record.rooms, data);
     get('mat-empty').hidden = result.metrics.length > 0;
 
@@ -854,7 +903,8 @@
         node.hidden = !metric.splits[index];
       });
       if (view.proof) {
-        const { pick, up, heightNote } = view.proof;
+        const { pick, up, heightNote, proof } = view.proof;
+        proof.hidden = !pick.proof;
         const h = view.room.at.H;
         const tooHigh = pick.proof && valid(h, 'H') && valid(pick.up, 'up') && pick.up > h;
         text(heightNote, tooHigh ? '방수 높이는 천장 높이보다 클 수 없습니다.' : '');
@@ -890,11 +940,7 @@
     };
     record.rooms.push(room);
     roomName.value = '';
-    const input = makeRoom(room, true);
-    refresh();
-    save('iw-rooms');
-    save('iw-stuff');
-    input.focus();
+    makeRoom(room, true).focus();
   }
 
   function csvCell(value) {
@@ -915,40 +961,95 @@
     IW.save('자재.csv', csv, 'text/csv;charset=utf-8');
   }
 
-  makeSpecs();
-  function makeRooms(open) {
-    for (const room of record.rooms) {
-      if (room.kind !== 'common') makeRoom(room, open ? open.has(room.id) : roomViews.size === 0);
+  // 입력 칸이 참조하는 객체는 유지하고 저장된 내용만 바꿉니다.
+  function replace(target, value) {
+    if (target === value) return target;
+    for (const key of Object.keys(target)) delete target[key];
+    return Object.defineProperties(target, Object.getOwnPropertyDescriptors(value));
+  }
+
+  function makeRooms() {
+    const list = get('mat-rooms');
+    const kindsById = new Map(record.rooms.map(room => [room.id, room.kind]));
+    for (const [id, view] of roomViews) {
+      if (kindsById.get(id) !== view.room.kind) {
+        view.box.remove();
+        roomViews.delete(id);
+      }
+    }
+    let position = 0;
+    for (const [i, room] of record.rooms.entries()) {
+      if (room.kind === 'common') continue;
+      const view = roomViews.get(room.id);
+      if (!view) {
+        makeRoom(room, position === 0);
+      } else {
+        room.at = replace(view.room.at, room.at);
+        record.rooms[i] = replace(view.room, room);
+        const pick = view.pick;
+        if (state.rooms[room.id] !== pick) {
+          const next = { ...defaults(room.kind), ...state.rooms[room.id] };
+          next.counts = replace(pick.counts, next.counts);
+          const length = pick.films.length;
+          const shared = Math.min(length, next.films.length);
+          for (let j = 0; j < shared; j++) {
+            next.films[j] = replace(pick.films[j], next.films[j]);
+          }
+          while (view.faces.children.length > shared) view.faces.lastElementChild.remove();
+          view.splits.length = shared;
+          state.rooms[room.id] = replace(pick, next);
+          for (const face of pick.films.slice(shared)) addFace(view.faces, pick, view, face);
+        }
+      }
+      const box = roomViews.get(room.id).box;
+      if (list.children[position] !== box) list.insertBefore(box, list.children[position] || null);
+      position++;
     }
   }
-  makeRooms();
-  // 다른 창에서 실측표를 고치면 여기 남은 옛 기록으로 덮어쓰지 않게 새 기록을 받는다.
-  window.addEventListener('storage', event => {
-    if (event.key !== 'iw-rooms' && event.key !== null) return;
-    let next = { v: 1, rooms: [] };
-    try {
-      if (event.newValue) next = JSON.parse(event.newValue);
-      if (!roomsValid(next)) throw new Error('invalid');
-    } catch (error) {
-      blocked.add('iw-rooms');
-      message(failure);
-      return;
+
+  function sync(current) {
+    const rooms = read('iw-rooms');
+    const stuff = read('iw-stuff');
+    if (!rooms && !stuff) return false;
+    if (rooms) record = rooms;
+    if (stuff) {
+      for (const cell of root.querySelectorAll('[data-delivery]')) {
+        const key = cell.dataset.delivery;
+        stuff.checks[key] = replace(state.checks[key], stuff.checks[key] || {});
+      }
+      state = stuff;
+      makeSpecs();
     }
-    const list = get('mat-rooms');
-    const open = new Set([...roomViews].filter(([, view]) => view.name.closest('details').open).map(([id]) => id));
-    const lost = [...invalid].filter(([, key]) => key === 'iw-rooms').map(([input]) => input);
-    for (const input of [...invalid.keys()]) if (list.contains(input)) invalid.delete(input);
-    blocked.delete('iw-rooms');
-    record.rooms = next.rooms;
-    roomViews.clear();
-    list.replaceChildren();
-    makeRooms(open);
-    refresh();
-    message('다른 창에서 바꾼 실측 기록을 불러왔습니다.');
-    if (lost.length) message('잘못 적은 칸이 있어 저장하지 못한 방 이름과 치수는 다시 적으세요.');
-  });
+    makeRooms();
+    for (const [input, field] of bindings) {
+      if (!root.contains(input)) {
+        if (field.pending || field.editing) message(conflict);
+        invalid.delete(input);
+        bindings.delete(input);
+        continue;
+      }
+      if (input === current || !(field.store === 'iw-rooms' ? rooms : stuff)) continue;
+      if (field.pending) field.apply();
+      else if (field.editing && document.activeElement === input) field.deferred = true;
+      else field.show();
+    }
+    if (rooms) message('다른 창에서 바꾼 실측 기록을 불러왔습니다.');
+    if (stuff) message('다른 창에서 바꾼 자재 기록을 불러왔습니다.');
+    return true;
+  }
+
+  makeSpecs();
+  makeRooms();
   makeDelivery();
-  get('mat-add').addEventListener('click', addRoom);
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key === 'iw-rooms' || event.key === 'iw-stuff') {
+      if (sync()) refresh();
+    }
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && sync()) refresh();
+  });
+  get('mat-add').addEventListener('click', () => change(['iw-rooms', 'iw-stuff'], addRoom));
   get('mat-csv').addEventListener('click', download);
   get('mat-print').addEventListener('click', () => window.print());
   refresh();
