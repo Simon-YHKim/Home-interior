@@ -18,6 +18,8 @@ LOOSE = set("p li td th tr thead tbody option dt dd path circle rect line polyli
 # 공개판에는 영상으로 가는 링크, 영상 이야기, 근거 자료 파일을 두지 않는다
 VIDEO = re.compile(r"youtube\.com|youtu\.be|ytimg\.com|유튜브|영상 사례|영상 근거|근거 구간", re.I)
 VIDEO_FILE = re.compile(r"(?:ev-\d+-\d+|videos-\d+)\.js")
+# 바깥에서 불러와도 되는 것은 전시장 쪽의 지도 그림뿐이다
+TILES = ("brands.html", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 PRIVATE = {
     "이메일": re.compile(r"[\w.+-]+@(?!2x)[\w-]+\.[a-z]{2,}", re.I),
     "전화번호": re.compile(r"(?<![\d.,-])01[016789][- .]?\d{3,4}[- .]\d{4}(?!\d)"),
@@ -30,7 +32,7 @@ PRIVATE = {
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
-        self.ids, self.links, self.loads, self.open, self.bad = [], [], [], [], []
+        self.ids, self.links, self.loads, self.open, self.bad, self.tiles = [], [], [], [], [], []
         self.feed(text)
         self.bad += [f"닫지 않은 <{t}>" for t in self.open]
 
@@ -38,6 +40,8 @@ class Page(HTMLParser):
         a = dict(attrs)
         if a.get("id"):
             self.ids.append(a["id"])
+        if a.get("data-tiles"):
+            self.tiles.append(a["data-tiles"])
         if tag == "a" and a.get("href"):
             self.links.append(a["href"])
         if tag in ("img", "script", "iframe", "source", "video", "audio", "embed") and a.get("src"):
@@ -68,6 +72,7 @@ def main():
     for p, g in pages.items():
         name = p.relative_to(ROOT).as_posix()
         bad += [f"{name}: {b}" for b in g.bad[:3]]
+        bad += [f"{name}: 허락하지 않은 지도 {x[:80]}" for x in g.tiles if (p.name, x) != TILES]
         bad += [f"{name}: 겹치는 id {i}" for i in sorted({i for i in g.ids if g.ids.count(i) > 1})[:3]]
         for link, load in [(x, False) for x in g.links] + [(x, True) for x in g.loads]:
             u = urlsplit(link)
