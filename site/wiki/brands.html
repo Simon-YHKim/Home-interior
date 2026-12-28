@@ -45,6 +45,8 @@ if(way==='turn'||way==='self')root.dataset.way=way
 :root[data-look=dark] .pm-tiles{filter:invert(.94) hue-rotate(180deg) brightness(1.25) contrast(.9)}
 .pm.live :is(.pm-base,.pm-names){display:none}
 .pm:not(.live) .pm-tiles{visibility:hidden}
+.pm-off,.pm.drawn~.pm-on{display:none}
+.pm.drawn~.pm-off{display:block}
 #tool .pm-by{position:absolute;right:0;bottom:0;display:block;min-height:0;padding:3px 8px;background:var(--paper);font-size:0.8125rem;font-weight:400;line-height:1.5}
 .pm svg{position:relative;display:block;width:100%;height:min(112vw,520px);touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .pm svg:active{cursor:grabbing}
@@ -417,7 +419,7 @@ body.br-print #br-paper{display:block!important;width:100%;max-width:none;margin
 <div class="pm-bar"><button type="button" data-pm="in" aria-label="크게 보기">+</button><button type="button" data-pm="out" aria-label="작게 보기">−</button><button type="button" data-pm="all">전국</button><button type="button" data-pm="seoul">서울</button><button type="button" id="br-mine" aria-pressed="false" hidden>가 볼 곳만</button></div></div>
 <p class="pm-note" role="status"></p><div class="pm-card" tabindex="-1" role="region" aria-label="고른 전시장" hidden></div>
 <p class="sub">지도는 마우스로 끌거나 두 손가락으로 밀어 옮깁니다. 점은 주소로 찾은 대강의 자리입니다. 찾아갈 때는 주소를 씁니다.</p>
-<p class="sub">지도는 OpenStreetMap에서 바로 불러옵니다. 길이나 건물이 틀렸으면 <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer noopener">지도 오류 알리기</a>로 알릴 수 있습니다.</p></div>
+<p class="sub pm-on">지도는 OpenStreetMap에서 바로 불러옵니다. 길이나 건물이 틀렸으면 <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer noopener">지도 오류 알리기</a>로 알릴 수 있습니다.</p><p class="sub pm-off">길과 건물까지 보이는 지도는 <a href="https://simon-yhkim.github.io/Home-interior/wiki/brands.html" target="_blank" rel="noreferrer noopener">공개 사이트</a>에서 볼 수 있습니다.</p></div>
 <h2>지역으로 고르기</h2><div class="br-map" id="br-country" role="group" aria-label="시도 고르기"></div>
 <div id="br-submap" hidden><h3></h3><div role="group" aria-label="시군구 고르기"></div></div>
 <p class="sub">칸의 자리는 대강의 방향만 나타냅니다.</p></div>
