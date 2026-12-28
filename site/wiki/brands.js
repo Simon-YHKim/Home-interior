@@ -1,6 +1,6 @@
 (()=>{
  'use strict';
- const {el,link,norm,keep,save:saveFile}=IW;
+ const {el,link,norm,keep}=IW;
  const root=document.getElementById('tool');
  if(!root||!root.querySelector('#br-filter'))return;
  const get=id=>document.getElementById('br-'+id);
@@ -105,14 +105,14 @@
   })
  }
  // 핀 지도는 지금 고른 조건에 맞는 전시장만 보여 준다. 지역을 고르면 그 지역으로 옮긴다.
- let shownArea='',visible=[];
- function drawPins(matches){
-  const seen=new Set();
-  visible=matches.filter(p=>(!area||p.region===area)&&(!district||p.city===district)&&!seen.has(p.id)&&seen.add(p.id));
-  const now=area+'|'+district,move=now===shownArea?'':area?'fit':'all';
-  shownArea=now;pinmap.show(visible,move);
-  get('kml').textContent=`지금 고른 ${visible.length}곳 지도 파일 받기`;
-  get('kml').disabled=!visible.length
+ // '가 볼 곳만'을 켜면 조건과 상관없이 담은 곳만 보여 주고, 조건을 바꾸면 끈다.
+ let shownArea='',matched=[],mine=false,asked='',hold=false;
+ function drawPins(matches=matched){
+  matched=matches;const seen=new Set(),saved=list.map(id=>catalog.get(id)).filter(Boolean);
+  mine=mine&&saved.length>0;press(get('mine'),mine);get('mine').hidden=!saved.length;
+  const visible=mine?saved:matches.filter(p=>(!area||p.region===area)&&(!district||p.city===district)&&!seen.has(p.id)&&seen.add(p.id));
+  const now=mine?'mine':area+'|'+district,move=now===shownArea?'':mine||area?'fit':'all';
+  shownArea=now;pinmap.show(visible,move,mine?'가 볼 곳 ':'')
  }
  function drawMap(matches){
   const counts=countBy(matches,'region');
@@ -134,7 +134,8 @@
  }
  function draw(){
   const q=norm(query.value),matches=[];
-  const shopNames=new Set(),placeIds=new Set();
+  const shopNames=new Set(),placeIds=new Set(),ask=[cat,q,free.checked,park.checked,area,district].join('|');
+  if(ask!==asked){asked=ask;mine=mine&&hold}
   for(const b of chips)press(b,b.dataset.cat===cat);
   for(const c of categories){
    const selected=!cat||cat===c.key;
@@ -179,11 +180,13 @@
  for(const b of chips)b.onclick=()=>selectCategory(b.dataset.cat);
  query.oninput=draw;free.onchange=park.onchange=draw;
  get('any').onclick=()=>{area=district='';draw();get('reset').focus()};
- get('reset').onclick=()=>{
+
+ function clearAll(){
   query.value=area=district='';free.checked=park.checked=false;
   for(const c of categories)c.expanded=false;
   selectCategory('')
- };
+ }
+ get('reset').onclick=clearAll;
  addEventListener('hashchange',()=>{
   const key=hashCat();
   if(key||!location.hash){
@@ -293,7 +296,7 @@
    press(p.save,on);p.save.textContent=on?'가 볼 곳에서 빼기':'가 볼 곳에 담기';
    p.save.setAttribute('aria-label',p.name+' '+p.save.textContent)
   }
-  visit.hidden=!byArea.size;back.hidden=!undo;text.hidden=true;pinmap.refresh();
+  visit.hidden=!byArea.size;back.hidden=!undo;text.hidden=true;drawPins();pinmap.refresh();
   route.replaceChildren();
   function action(parent,label,key,run,disabled=false){
    const b=button(parent,label,()=>{if(!disabled)run()});
@@ -376,18 +379,21 @@
  });
 
  function showRow(id){
-  const p=places.find(p=>p.id===id&&!p.row.hidden)||catalog.get(id),c=categories.find(c=>c.key===p.key);
+  const seen=()=>places.find(p=>p.id===id&&!p.row.hidden);
+  if(!seen()){
+   // 담은 곳이 지금 조건에 걸러져 있으면 조건을 지워 목록에 나오게 한다. 지도는 담은 곳만 보던 그대로 둔다.
+   hold=true;clearAll();hold=false;msg.textContent='조건을 모두 지우고 목록에서 찾았습니다.'
+  }
+  const p=seen()||catalog.get(id),c=categories.find(c=>c.key===p.key);
   if(p.row.closest('.br-list>li').hidden){c.expanded=true;draw()}
   p.save.focus({preventScroll:true});p.row.scrollIntoView({block:'center'})
  }
  const pinmap=IW.pinmap(get('pins'),{jump:showRow,toggle,isSaved:id=>list.includes(id)});
- const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('')};
- function giveFile(rows,title){
-  try{saveFile(title.replace(/ /g,'_')+'_'+today()+'.kml',IW.pinfile(rows,title),'application/vnd.google-earth.kml+xml')}
-  catch{msg.textContent='지도 파일을 만들지 못했습니다.'}
- }
- get('kml').onclick=()=>giveFile(visible,'전시장');
- get('kml2').onclick=()=>giveFile(list.map(id=>catalog.get(id)).filter(Boolean),'가 볼 곳');
+ get('mine').onclick=()=>{mine=!mine;drawPins()};
+ get('onmap').onclick=()=>{
+  mine=true;fold.open=true;drawPins();
+  get('pins').scrollIntoView({block:'start'});get('pins').querySelector('svg').focus({preventScroll:true})
+ };
  get('filter').hidden=get('map').hidden=false;
  draw();layout();latest();paint()
 })();
