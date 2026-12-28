@@ -10,7 +10,9 @@
  function tiles(frame,changed){
   const url=frame.dataset.tiles;if(!url)return null;
   const layer=el(null,'div',null,'pm-tiles'),have=new Map(),failed=new Map();layer.setAttribute('aria-hidden','true');frame.querySelector('.pm-view').prepend(layer);
-  let now=null,want=new Set(),timer=0,zoomed=null;
+  let now=null,want=new Set(),timer=0,again=0,zoomed=null;
+  // 한 번 실패한 그림은 곧 다시 부르고, 두 번 실패하면 못 불러온 것으로 본다.
+  const lost=()=>[...want].some(key=>failed.get(key)?.n>1&&!have.has(key));
   const lat=(y,n)=>Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,row=(deg,n)=>(1-Math.asinh(Math.tan(deg*Math.PI/180))/Math.PI)/2*n;
   function put(t){
    // 가장자리를 정수 px에 맞춰 그림 사이에 틈이 생기지 않게 한다.
@@ -21,6 +23,11 @@
    // 새 그림이 다 올 때까지 앞서 보던 그림을 아래에 남겨 둔다.
    const all=[...want].every(key=>have.get(key)?.done);
    for(const[key,t]of have){t.img.style.zIndex=want.has(key)?1:0;if(!want.has(key)&&(all||have.size>150)){t.img.remove();have.delete(key)}}
+   show()
+  }
+  function show(){
+   // 보고 있는 자리의 그림이 빠지면 그려 둔 지도로 돌아간다. 불러오는 동안에는 보던 것을 그대로 둔다.
+   if(lost())frame.classList.remove('live');else if([...want].some(key=>have.get(key)?.done))frame.classList.add('live');
    changed()
   }
   function load(){
@@ -28,18 +35,23 @@
    zoomed=z;want=new Set();
    for(let x=col(now.x);x<=col(now.x+now.w*now.k);x++)for(let y=line(now.y);y<=line(now.y+now.h*now.k);y++){
     const key=z+'/'+x+'/'+y;want.add(key);
-    if(have.has(key)||Date.now()-failed.get(key)<8000)continue;
+    const f=failed.get(key);
+    if(have.has(key)||f&&Date.now()-f.at<(f.n>1?8000:1000))continue;
     const img=new Image(),t={img,done:false,l:toX(x/n*360-180),r:toX((x+1)/n*360-180),t:toY(lat(y,n)),b:toY(lat(y+1,n))};
     img.alt='';img.draggable=false;have.set(key,t);put(t);
-    img.onload=()=>{t.done=true;failed.delete(key);frame.classList.add('live');settle()};
-    img.onerror=()=>{failed.set(key,Date.now());img.remove();have.delete(key);changed()};
+    img.onload=()=>{t.done=true;failed.delete(key);settle()};
+    img.onerror=()=>{
+     const n=(failed.get(key)?.n||0)+1;failed.set(key,{at:Date.now(),n});img.remove();have.delete(key);
+     if(n===1){clearTimeout(again);again=setTimeout(load,1200)}
+     show()
+    };
     img.src=url.replace('{z}',z).replace('{x}',x).replace('{y}',y);layer.append(img)
    }
    settle()
   }
   return{
    draw(x,y,k,w,h){now={x,y,k,w,h};for(const t of have.values())put(t);clearTimeout(timer);timer=setTimeout(load,zoomed===null?0:80)},
-   lost:()=>[...want].some(key=>failed.has(key)&&!have.has(key)),
+   lost,
    // 그림이 흐려지지 않도록 정해진 단계의 크기에 맞춘다.
    level:k=>Math.log2(EDGE/k),size:z=>EDGE/2**z
   }
@@ -107,7 +119,7 @@
   }
   function tell(){
    const text=`지도에 ${what}${seen}곳이 보입니다.`+(lost?` 자리를 찾지 못한 ${lost}곳은 목록에만 있습니다.`:'')+
-    (live?.lost()?frame.classList.contains('live')?' 지도 일부를 불러오지 못했습니다. 잠시 뒤 지도를 움직이면 다시 불러옵니다.':' 실제 지도를 불러오지 못해 간단한 지도로 보여 줍니다.':'');
+    (live?.lost()?' 실제 지도를 불러오지 못해 간단한 지도로 보여 줍니다. 잠시 뒤 지도를 움직이면 다시 불러옵니다.':'');
    if(note.textContent!==text)note.textContent=text
   }
   function fit(points,least=12){
