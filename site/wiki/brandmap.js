@@ -9,6 +9,8 @@
  const EDGE=360*897.15/256,toX=lon=>(lon-124.5)*897.15,toY=lat=>(38.7-lat)*1113.2;
  function tiles(frame,changed){
   const url=frame.dataset.tiles;if(!url)return null;
+  // 내려받아 파일로 연 쪽은 지도 서버가 요구하는 주소를 보내지 못하므로 그려 둔 지도를 쓴다.
+  if(!/^https?:$/.test(location.protocol)){frame.classList.add('drawn');return null}
   const layer=el(null,'div',null,'pm-tiles'),have=new Map(),failed=new Map();layer.setAttribute('aria-hidden','true');frame.querySelector('.pm-view').prepend(layer);
   let now=null,want=new Set(),timer=0,again=0,zoomed=null;
   // 한 번 실패한 그림은 곧 다시 부르고, 두 번 실패하면 못 불러온 것으로 본다.
