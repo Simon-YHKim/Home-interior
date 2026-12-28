@@ -131,6 +131,7 @@
       const info = group.querySelector('.pick-info');
       find('.pick-info').replaceWith(info.cloneNode(true));
       group.append(dialog);
+      dialog.querySelectorAll('.photos[data-photo]').forEach(root => window.IW?.photo?.mount(root));
       let selected = [];
       let previous = null;
 

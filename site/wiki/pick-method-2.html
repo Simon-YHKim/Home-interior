@@ -9,9 +9,9 @@ if(way==='turn'||way==='self')root.dataset.way=way
 .pick-group>h2{margin:24px 0 8px}.pick-group .t2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 48px;align-items:start;margin:16px 0 24px}
 .pick-group .t2>*{min-width:0}.pick-group .t2>.see{position:static;overflow:visible;margin:0}.pick-group .see svg{max-width:100%;height:auto}.pick-group .lead{margin:0 0 16px}
 .pick-nav,.pick-switch,.pick-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.pick-nav a,.pick-info a,.pick-group button,.pick-all>summary{min-height:48px;max-width:100%;white-space:normal;padding:8px 16px}
-.pick-nav a,.pick-info a{display:inline-flex;align-items:center}.pick-nav a{text-decoration:none}.pick-nav a,.pick-group button{border:1px solid var(--line);border-radius:0;box-shadow:none;font:inherit;cursor:pointer}
-.pick-nav a,.pick-group button:not(.major):not([aria-pressed=true]){background:var(--paper);color:var(--ink)}
+.pick-nav a,.pick-info a,.pick-group button:not(:where(.fig *)),.pick-all>summary{min-height:48px;max-width:100%;white-space:normal;padding:8px 16px}
+.pick-nav a,.pick-info a{display:inline-flex;align-items:center}.pick-nav a{text-decoration:none}.pick-nav a,.pick-group button:not(:where(.fig *)){border:1px solid var(--line);border-radius:0;box-shadow:none;font:inherit;cursor:pointer}
+.pick-nav a,.pick-group button:not(.major):not([aria-pressed=true]):not(:where(.fig *)){background:var(--paper);color:var(--ink)}
 .pick-group button.major,.pick-group button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pick-group button:disabled{cursor:default}.pick-switch button[aria-disabled=true]{cursor:not-allowed;border-style:dashed}
 .pick-group :focus-visible,.pick-nav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

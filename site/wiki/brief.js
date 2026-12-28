@@ -67,12 +67,13 @@
       const ok = closet.list.every(a => {
         if (!object(a) || !text(a.id) || ids.has(a.id)) return false;
         ids.add(a.id);
-        return dims.every(k => a[k] == null || positive(a[k]));
+        return dims.every(k => a[k.toUpperCase()] == null || positive(a[k.toUpperCase()]));
       });
       if (ok && (!closet.list.length || ids.has(closet.now))) {
         closet.list.forEach((a, i) => {
           const title = text(a.name) || text(a.title) || `수납장 ${i + 1}`;
-          const detail = sizes(a).join(' · ') || '수납장 설계 기록이 있습니다.';
+          // 수납장 기록은 폭·깊이·높이를 대문자 W·D·H로 적는다
+          const detail = sizes({w: a.W, d: a.D, h: a.H}).join(' · ') || '수납장 설계 기록이 있습니다.';
           result.push(['수납장', title, detail, '문이 열릴 자리와 가전의 방열 여유가 충분합니까?']);
         });
       }
