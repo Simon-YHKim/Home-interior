@@ -354,6 +354,10 @@
         plan.size = {'10': 0, '20': 0, '30': 1, '40': 2, '50': 3}[a.size];
         changes.push('집 크기 ' + sizes[plan.size][0]);
       }
+      if (a.expand === 'plan' && !plan.expand) {
+        plan.expand = true;
+        changes.push('확장이나 벽 철거 넣기');
+      }
       if (a.way) {
         plan.mode = a.way === 'turn' ? 'turnkey' : 'direct';
         changes.push('공사 방식 ' + options.way[a.way]);
@@ -456,15 +460,7 @@
       try { window.print(); } catch { clean(); }
     };
 
-    $('export').onclick = () => {
-      const blob = new Blob([JSON.stringify(record, null, 2)], {type: 'application/json'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'iw-start.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    };
+    $('export').onclick = () => IW.save('iw-start.json', JSON.stringify(record, null, 2), 'application/json');
     $('import').onchange = async event => {
       const file = event.target.files[0];
       event.target.value = '';

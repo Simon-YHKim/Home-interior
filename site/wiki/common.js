@@ -382,14 +382,14 @@ function contents(main){
   const line=Math.max(96,innerHeight*.28);
   for(const r of rows){
    const hidden=!!r.h.closest('[hidden]')||!!r.h.closest('html[data-way=turn] .for-self,html[data-way=self] .for-turn');
-   r.a.hidden=hidden;
+   if(r.a.hidden!==hidden)r.a.hidden=hidden;
    if(hidden)continue;
    count++;
    if(!r.dest.getClientRects().length)continue;
    first??=r;
    if(r.dest.getBoundingClientRect().top<=line)current=r
   }
-  toc.hidden=!visible||count<3;
+  const none=!visible||count<3;if(toc.hidden!==none)toc.hidden=none;
   current??=first;
   if(current===active)return;
   active?.a.removeAttribute('aria-current');active=current;
@@ -415,6 +415,9 @@ function contents(main){
 }
 const views=[...document.querySelectorAll('main .view,main.view')];
 for(const main of views.length?views:document.querySelectorAll('main'))contents(main);
+/* 뒤로 가기로 돌아온 쪽은 그 사이 다른 쪽에서 바꾼 기록을 모른다. 바뀌었으면 다시 연다. */
+let leaving='';const records=()=>{try{return JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('iw-')).sort())}catch{return ''}};
+addEventListener('pagehide',()=>{leaving=records()});addEventListener('pageshow',e=>{if(e.persisted&&leaving!==records())location.reload()});
 /* 좁은 화면에서 아래로 읽는 동안에는 위쪽 막대를 감춘다. */
 let seen=0;addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-seen)<12)return;document.body.classList.toggle('away',y>seen&&y>200);document.body.classList.toggle('deep',y>500);seen=y},{passive:true});
 /* 마감한 집과 벽 속을 밀어서 비교한다. 처음 한 번만 짧게 열어 보이고, 손을 대면 바로 멈춘다. */

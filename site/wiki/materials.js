@@ -198,12 +198,18 @@
             const yieldCount = floor(f.len / length);
             const full = ceil(g.perimeter / f.w);
             const doors = g.door ? floor(at.dw / f.w) * g.door : 0;
-            const sheets = Math.max(0, full - doors);
+            // 문 위에 남는 벽은 짧은 조각으로 덮는다. 조각은 온장에서 잘라 쓴다.
+            const above = doors && at.H > at.dh ? (at.H - at.dh + f.cut) / 1000 : 0;
+            const spare = above ? ceil(doors / floor(length / above)) : 0;
+            const sheets = Math.max(0, full - doors) + spare;
+            const cutNote = !doors ? `모두 ${sheets}장을 씁니다.` : spare ?
+              `문 자리 ${doors}장을 빼고 문 위 벽에 쓸 ${spare}장을 더하면 ${sheets}장입니다.` :
+              `문 자리 ${doors}장을 빼면 ${sheets}장입니다.`;
             if (yieldCount < 1) {
               warn(`${name}의 천장 높이와 재단 여분을 더하면 벽지 한 롤에서 한 장도 나오지 않습니다.`);
             } else {
               add('paper', name, g.wall,
-                `${areaDetail('벽')}. 둘레 ${fmt(g.perimeter)}mm÷${fmt(f.w)}mm를 올리면 ${full}장입니다. 문 ${doors}장을 빼면 ${sheets}장입니다. 한 장 ${fmt(length)}m, 한 롤 ${yieldCount}장입니다.`,
+                `${areaDetail('벽')}. 둘레 ${fmt(g.perimeter)}mm÷${fmt(f.w)}mm를 올리면 ${full}장입니다. ${cutNote} 한 장 ${fmt(length)}m, 한 롤 ${yieldCount}장입니다.`,
                 sheets, sheets / yieldCount);
             }
           }
@@ -910,9 +916,37 @@
   }
 
   makeSpecs();
-  for (const room of record.rooms) {
-    if (room.kind !== 'common') makeRoom(room, roomViews.size === 0);
+  function makeRooms(open) {
+    for (const room of record.rooms) {
+      if (room.kind !== 'common') makeRoom(room, open ? open.has(room.id) : roomViews.size === 0);
+    }
   }
+  makeRooms();
+  // 다른 창에서 실측표를 고치면 여기 남은 옛 기록으로 덮어쓰지 않게 새 기록을 받는다.
+  window.addEventListener('storage', event => {
+    if (event.key !== 'iw-rooms' && event.key !== null) return;
+    let next = { v: 1, rooms: [] };
+    try {
+      if (event.newValue) next = JSON.parse(event.newValue);
+      if (!roomsValid(next)) throw new Error('invalid');
+    } catch (error) {
+      blocked.add('iw-rooms');
+      message(failure);
+      return;
+    }
+    const list = get('mat-rooms');
+    const open = new Set([...roomViews].filter(([, view]) => view.name.closest('details').open).map(([id]) => id));
+    const lost = [...invalid].filter(([, key]) => key === 'iw-rooms').map(([input]) => input);
+    for (const input of [...invalid.keys()]) if (list.contains(input)) invalid.delete(input);
+    blocked.delete('iw-rooms');
+    record.rooms = next.rooms;
+    roomViews.clear();
+    list.replaceChildren();
+    makeRooms(open);
+    refresh();
+    message('다른 창에서 바꾼 실측 기록을 불러왔습니다.');
+    if (lost.length) message('잘못 적은 칸이 있어 저장하지 못한 방 이름과 치수는 다시 적으세요.');
+  });
   makeDelivery();
   get('mat-add').addEventListener('click', addRoom);
   get('mat-csv').addEventListener('click', download);
