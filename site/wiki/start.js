@@ -552,23 +552,29 @@
       }
     }
 
-    function sync() {
+    function sync(checkWay = false) {
       if (locked || invalid) return;
       const next = latest();
-      if (!next || next.raw === lastRaw) return;
+      const changed = next && next.raw !== lastRaw;
+      if (!changed && !checkWay) return;
       const input = document.activeElement;
-      if (input && (
+      if (changed && input && (
         [...numbers, 'start', 'move'].some(k => input === $(k) && a[k] !== next.a[k]) ||
         parts.some(k => input === $('last-' + k) && a.last[k] !== next.a.last[k]) ||
         (input === $('people') || input.name === 's-h') && !same(a.family, next.a.family)
       )) {
-        input.addEventListener('blur', sync, {once: true});
+        input.addEventListener('blur', () => sync(checkWay), {once: true});
         return;
       }
-      lastRaw = next.raw;
-      fill(next.a, true);
-      refresh(false);
-      write('storage', '');
+      if (changed) {
+        lastRaw = next.raw;
+        if (a.way !== next.a.way) write('way-status', '');
+        fill(next.a, true);
+        write('storage', '');
+      }
+      // 다른 창의 조사만 받아올 때는 그 창에서 저장한 방식을 유지한다.
+      const adjusted = matchWay(checkWay);
+      if (changed || adjusted) refresh(adjusted);
     }
 
     function save(previous) {
@@ -629,27 +635,58 @@
       if (!$('brief').hidden) summary();
     }
 
-    function replace(value, message) {
-      undo = record.a;
-      $('undo').disabled = false;
+    const currentWay = () => IW.way?.get?.() ?? document.documentElement.dataset.way ?? '';
+
+    function setWay() {
+      write('way-status', '');
+      try {
+        if (typeof IW.way?.set === 'function' && IW.way.set($('way').value) !== false) return true;
+      } catch {}
+      write('way-status', '공사 방식을 적용하지 못했습니다. 위쪽 막대에서 방식을 고릅니다.');
+      return false;
+    }
+
+    function matchWay(allowChange = true) {
+      if (locked || invalid) return false;
+      const way = currentWay();
+      if (!way) {
+        write('way-status', a.way ?
+          '지금 안내서는 전체 보기입니다. ‘이 방식으로 안내서 보기’를 누르면 여기서 고른 방식에 맞춰 보여 줍니다.' : '');
+        return false;
+      }
+      if (!allowChange || way === a.way || (way !== 'turn' && way !== 'self')) return false;
+      if (a.way) {
+        undo = copy(a);
+        $('undo').disabled = false;
+        write('way-status', `안내서에서 고른 대로 공사 방식을 ${options.way[way]}로 바꿨습니다. 이전 답으로 돌아가려면 되돌리기를 누르세요.`);
+      } else write('way-status', '');
+      $('way').value = way;
+      return true;
+    }
+
+    function replace(value, message, remember = true) {
+      undo = remember ? record.a : null;
+      $('undo').disabled = !undo;
       resetShare();
       fill(value);
       refresh();
+      if (a.way) setWay();
+      else write('way-status', '');
       write('record-status', message);
     }
 
-    const currentWay = () => document.documentElement.dataset.way || '';
     const initial = latest();
     lastRaw = initial?.raw ?? null;
     buildPicks();
     fill(initial?.a ?? {...empty(), way: currentWay()});
-    refresh(Boolean(initial?.migrated));
+    const adjusted = matchWay();
+    refresh(adjusted || Boolean(initial?.migrated));
 
     window.addEventListener('storage', event => {
       if (event.key === key || event.key === null) sync();
     });
     window.addEventListener('pageshow', event => {
-      if (event.persisted) sync();
+      if (event.persisted) sync(true);
     });
 
     $('inputs').addEventListener('input', event => {
@@ -664,8 +701,8 @@
       }
       if (input === $('people') && !input.disabled) manualPeople = input.value;
       write('record-status', '');
-      write('way-status', '');
       refresh();
+      if (input === $('way')) setWay();
     });
 
     for (const k of ['start', 'move']) {
@@ -692,19 +729,11 @@
     }
 
     $('use-way').onclick = () => {
-      if (typeof IW.way?.set !== 'function') {
-        write('way-status', '공사 방식을 적용하지 못했습니다. 위쪽 막대에서 방식을 고릅니다.');
-        return;
-      }
-      IW.way.set($('way').value);
-      write('way-status', '안내서에 공사 방식을 적용했습니다.');
+      if (setWay()) write('way-status', '안내서에 공사 방식을 적용했습니다.');
     };
     document.addEventListener('iw-way', () => {
-      const way = currentWay();
-      if ($('way').value !== way) {
-        $('way').value = way;
-        refresh();
-      }
+      write('way-status', '');
+      sync(true);
     });
 
     function newPlan() {
@@ -983,13 +1012,7 @@
       replace(empty(), '조사 내용을 비웠습니다. 이전 기록으로 되돌릴 수 있습니다.');
     };
     $('undo').onclick = () => {
-      if (!undo) return;
-      resetShare();
-      fill(undo);
-      undo = null;
-      $('undo').disabled = true;
-      refresh();
-      write('record-status', '이전 기록으로 되돌렸습니다.');
+      if (undo) replace(undo, '이전 기록으로 되돌렸습니다.', false);
     };
   }
 

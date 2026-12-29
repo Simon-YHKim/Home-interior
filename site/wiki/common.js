@@ -160,7 +160,7 @@ function memo(){
   if(!Array.isArray(list))continue;
   list=list.filter(m=>m&&typeof m==='object'&&!Array.isArray(m));
   if(!list.length)continue;
-  const file=k.slice(8);const home=/^(index|InteriorWiki)\.html$/.test(file);out.push({list,url:home?(base?'':'../')+file:base+file,name:pageName(file.replace(/\.html$/,''))||keep.get('iw-name:'+file)||(home?'첫 화면':file)})}}catch{}return out.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}))};
+  const file=k.slice(8);const home=/^(index|InteriorWiki)\.html$/.test(file);out.push({list,url:home?(base?'':'../')+file+'#guide':base+file,name:pageName(file.replace(/\.html$/,''))||keep.get('iw-name:'+file)||(home?'첫 화면':file)})}}catch{}return out.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}))};
  const paint=()=>{
   side.replaceChildren();el(side,'h2','메모');side.append(note);
   const bar=el(side,'div',null,'buttons'),copy=el(bar,'button','메모 모두 복사'),plus=el(bar,'button','새 메모 쓰기'),close=el(bar,'button','닫기');
@@ -560,17 +560,28 @@ addEventListener('pagehide',()=>{leaving=records()});addEventListener('pageshow'
 /* 좁은 화면에서 아래로 읽는 동안에는 위쪽 막대를 감춘다. */
 let seen=0;addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-seen)<12)return;document.body.classList.toggle('away',y>seen&&y>200);document.body.classList.toggle('deep',y>500);seen=y},{passive:true});
 /* 마감한 집과 벽 속을 밀어서 비교한다. 처음 한 번만 짧게 열어 보이고, 손을 대면 바로 멈춘다. */
-const peel=document.getElementById('peel'),knob=document.getElementById('peeler');
-if(peel&&knob){
+for(const peel of document.querySelectorAll('.peel')){
+ const knob=peel.querySelector('input[type=range]');
+ if(!knob)continue;
  const put=v=>{peel.style.setProperty('--v',v/100);knob.setAttribute('aria-valuetext','벽 속 '+Math.round(v)+'%')},rest=Number(knob.value);let run=0;
  const stop=()=>{cancelAnimationFrame(run);run=0};knob.oninput=()=>{stop();moved=down;put(Number(knob.value))};put(rest);
  let down=false,moved=false;const seam=peel.querySelector('.seam');
- const drag=e=>{const r=knob.getBoundingClientRect(),half=(innerWidth<=640?48:56)/2,v=Math.min(100,Math.max(0,(e.clientX-r.left-half)/(r.width-half*2)*100));moved=true;knob.value=v;put(v)};
+ const drag=e=>{const r=knob.getBoundingClientRect(),half=peel.id==='hello-peel'?22:(innerWidth<=640?48:56)/2,v=Math.min(100,Math.max(0,(e.clientX-r.left-half)/(r.width-half*2)*100));moved=true;knob.value=v;put(v)};
  peel.addEventListener('pointerdown',e=>{moved=false;down=e.target===knob||e.target===seam;if(down)stop()},true);
  if(seam){seam.onpointerdown=e=>{if(e.button)return;e.preventDefault();seam.setPointerCapture(e.pointerId)};seam.onpointermove=e=>{if(seam.hasPointerCapture(e.pointerId))drag(e)}}
  peel.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();e.stopPropagation()}},true);
- let shown=false;try{shown=!!sessionStorage.getItem('iw-peel');sessionStorage.setItem('iw-peel','1')}catch{}
- if(!shown&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const from=6;put(from);let t0=0;const go=t=>{t0||=t;const k=Math.min(1,Math.max(0,(t-t0-250)/1100)),v=from+(rest-from)*(1-(1-k)**4);knob.value=v;put(v);if(k<1)run=requestAnimationFrame(go)};run=requestAnimationFrame(go)}
+ if(peel.getClientRects().length&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  let shown=false;try{shown=!!sessionStorage.getItem('iw-peel');sessionStorage.setItem('iw-peel','1')}catch{}
+  if(!shown){
+   const from=6;let t0=0;put(from);
+   const go=t=>{
+    if(!peel.getClientRects().length){knob.value=rest;put(rest);run=0;return}
+    t0||=t;const k=Math.min(1,Math.max(0,(t-t0-250)/1100)),v=from+(rest-from)*(1-(1-k)**4);
+    knob.value=v;put(v);if(k<1)run=requestAnimationFrame(go)
+   };
+   run=requestAnimationFrame(go)
+  }
+ }
  const warm=k=>peel.querySelectorAll('.pin').forEach(a=>a.classList.toggle('hot',a.dataset.room===k));
  peel.addEventListener('pointerover',e=>warm(e.target.closest('[data-room]')?.dataset.room));peel.addEventListener('pointerleave',()=>warm())
 }
