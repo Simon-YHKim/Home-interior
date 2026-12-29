@@ -419,7 +419,7 @@ document.addEventListener('keydown',e=>{
 const root=document.documentElement,lamp=document.getElementById('look'),lit=dark=>{if(dark)root.dataset.look='dark';else delete root.dataset.look;lamp.setAttribute('aria-pressed',String(dark));lamp.title=dark?'밝은 화면으로':'어두운 화면으로'};
 if(lamp){lit(root.dataset.look==='dark');lamp.onclick=()=>{const dark=root.dataset.look!=='dark';lit(dark);keep.set('iw-look',dark?'dark':'')}}
 /* 공사 방식은 저장소를 쓸 수 없어도 현재 쪽에 적용한다. */
-const chooser=document.getElementById('way'),choices=document.querySelectorAll('button[data-way-set]');
+const chooser=document.getElementById('wayPick'),choices=document.querySelectorAll('button[data-way-set]');
 function target(){
  if(!location.hash)return null;
  try{return document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{return null}

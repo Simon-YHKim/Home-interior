@@ -1,1024 +1,1384 @@
 (() => {
   'use strict';
 
+  const IW = window.IW = window.IW || {};
+  const S = IW.survey;
+  const $ = id => document.getElementById('s-' + id);
+  const root = document.getElementById('tool');
+  if (!root || !$('data') || !S || $('data').dataset.ready) return;
+  $('data').dataset.ready = '1';
+
+  const data = JSON.parse($('data').textContent);
+  const steps = S.STEPS;
+  const year = new Date().getFullYear();
+  const key = 'iw-start';
+  const fields = Object.keys(S.empty());
+  const parts = Object.keys(data.last);
+  const amounts = Object.keys(data.money);
+  const axes = ['EI', 'SN', 'TF', 'JP'];
+  const aliases = {'s-schedule': 'record', 's-share': 'record', 's-record': 'record', 's-scope': 'pick'};
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-  const integer = v => Number.isSafeInteger(v) && v >= 0;
-  const known = v => v !== null && v !== undefined && v !== '';
-  const list = v => Array.isArray(v) ? v : [v];
-  const exact = (o, keys) => object(o) && Object.keys(o).length === keys.length && keys.every(k => own(o, k));
-  const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-    !v.startsWith('0000') && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
-  const grades = ['must', 'good', 'skip'];
-  const selects = ['way', 'stay', 'size', 'expand'];
-  const groups = ['has', 'spot', 'value'];
-  const numbers = ['people', 'built', 'budget'];
-  const oldFields = [...selects, ...groups, ...numbers, 'last'];
-  const fields = [...oldFields, 'family', 'pick', 'start', 'move'];
-  const key = 'iw-start';
-  const planKey = 'iw-plan';
   const copy = v => JSON.parse(JSON.stringify(v));
-  const empty = () => ({way: '', people: null, has: [], stay: '', built: null,
-    size: '', expand: '', spot: [], last: {}, budget: null, value: [],
-    family: [], pick: {}, start: '', move: ''});
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const write = (id, text) => { $(id).textContent = text; };
+  const all = (selector, node = root) => [...node.querySelectorAll(selector)];
+  const el = (tag, text = '') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+  const fmt = n => n.toLocaleString('ko-KR');
+  const pad = n => String(n).padStart(2, '0');
+  const isYear = n => Number.isInteger(n) && n >= 1 && n <= year;
+  const knownYear = n => typeof n === 'number' && isYear(n);
+  const choices = all('input[data-choice]');
+  const progress = all('.st-progress [data-go]');
+  const undoMembers = [];
+  const invalid = new Set();
+  const deferred = new Set();
+  let state;
+  let lastRaw;
+  let locked = false;
+  let settingWay = false;
+  let current = '';
+  let returnStep = 'who';
+  let visitFocus = 'when';
+  let budgetWarned = false;
+  let manualPeople = null;
+  let serial = 0;
 
-  function upgrade(saved) {
-    if (!object(saved) || saved.v !== 1) return saved;
-    if (!exact(saved, ['v', 'a', 'sum']) || !exact(saved.a, oldFields)) return null;
-    return {v: 2, a: {...saved.a, family: [], pick: {}, start: '', move: ''}, sum: {...saved.sum}};
+  function currentWay() {
+    try {
+      const v = IW.way?.get?.() ?? document.documentElement.dataset.way ?? '';
+      return v === 'turn' || v === 'self' ? v : '';
+    } catch {
+      return '';
+    }
   }
 
-  function decide(a, works, year) {
-    const missing = new Set();
-    const sum = {must: 0, good: 0, skip: 0};
-    const last = a.last || {};
-    const built = known(a.built) ? Number(a.built) : null;
-
-    function test(key, want) {
-      const [kind, part] = key.split('.');
-      const field = part ? 'last.' + part : key;
-      const unknown = (...fields) => ({ok: false, fields});
-      const fixed = ok => ({ok, fields: []});
-      const previous = part && own(last, part) ? last[part] : null;
-      const repaired = integer(previous) && previous > 0;
-      if (kind === 'done') {
-        if (!repaired && previous !== false) return unknown(field);
-        return fixed(repaired === want);
-      }
-      if (kind === 'age' || kind === 'old') {
-        const start = kind === 'old' && repaired ? previous : built;
-        const fallback = kind === 'old' && !repaired && previous !== false;
-        if (start === null || !Number.isInteger(start) || start > year) {
-          return fallback ? unknown('built', field) : unknown('built');
-        }
-        const age = year - start;
-        const [min, max] = want;
-        const ok = (min === null || age >= min) && (max === null || age <= max);
-        if (fallback && (min === null || age >= min) &&
-            (!ok || (min !== null && min > 0))) return {ok, fields: [field]};
-        return fixed(ok);
-      }
-      if (['has', 'spot', 'value'].includes(key)) {
-        const values = a[key];
-        if (!Array.isArray(values) || !values.length) return unknown(key);
-        return fixed(values.some(v => list(want).includes(v)));
-      }
-      if (!['stay', 'size', 'expand', 'budget', 'way'].includes(key)) return fixed(false);
-      if (!known(a[key])) return unknown(key);
-      return fixed(list(want).some(v => String(v) === String(a[key])));
+  function matchWay() {
+    if (settingWay || currentWay() === state.a.way) return;
+    settingWay = true;
+    try {
+      if (!IW.way || IW.way.set(state.a.way) === false) throw new Error();
+    } catch {
+      write('sync-note', '안내서에 공사 방식을 적용하지 못했어요. 위쪽에서 방식을 다시 골라 주세요.');
+    } finally {
+      settingWay = false;
     }
-
-    const rows = (Array.isArray(works) ? works : works.works).map(w => {
-      let grade = w.base;
-      let why = w.why;
-      const pending = [];
-      for (const rule of w.rules || []) {
-        const tests = Object.entries(rule.if).map(([k, v]) => test(k, v));
-        if (tests.some(t => !t.ok && !t.fields.length)) continue;
-        const fields = tests.flatMap(t => t.fields);
-        if (fields.length) pending.push({to: rule.to, fields});
-        if (tests.every(t => t.ok)) {
-          grade = rule.to;
-          why = rule.why;
-          if (fields.length) fields.forEach(k => missing.add(k));
-          break;
-        }
-      }
-      for (const p of pending) {
-        if (p.to !== grade) p.fields.forEach(k => missing.add(k));
-      }
-      sum[grade]++;
-      return {...w, grade, why, changed: grade !== w.base};
-    });
-    return {rows, sum, missing: [...missing]};
   }
 
-  const selected = (a, w) => own(a.pick, w.k) ? a.pick[w.k] : w.grade === 'must';
-  const chosen = (a, rows) => rows.filter(w => selected(a, w)).map(w => w.k);
-  const family = a => a.family.filter(p => p.h !== null).map(({h, main, age, sex}) => ({h, main, age, sex}));
+  let ask = null;
+  try {
+    const raw = localStorage.getItem('iw-ask');
+    if (raw !== null) ask = JSON.parse(raw);
+  } catch (reason) {
+    // 저장소가 막힌 경우는 아래의 저장 안내가 알린다
+    if (reason instanceof SyntaxError) write('sync-note', '이전에 답한 공사 방식 기록을 읽지 못했어요. 원래 기록은 그대로 두었어요.');
+  }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = {decide, upgrade};
-  if (typeof document === 'undefined') return;
-  const IW = window.IW = window.IW || {};
-  if (!Array.isArray(IW.brief)) IW.brief = [];
-  IW.start = {decide, upgrade, family: () => [], chosen: () => []};
+  function make(a, seen) {
+    const result = S.grade(a, data.works, year);
+    const on = S.chosen(a, result.rows);
+    return {a, rows: result.rows, sum: result.sum, missing: result.missing, on, seen};
+  }
 
-  function init() {
-    const $ = id => document.getElementById('s-' + id);
-    if (!$('data') || $('data').dataset.ready) return;
-    $('data').dataset.ready = '1';
-    const {works, grades: titles, options, last, labels, tasks, spare, sizes} = JSON.parse($('data').textContent);
-    const year = new Date().getFullYear();
-    const parts = Object.keys(last);
-    const workKeys = new Set(works.map(w => w.k));
-    const validYear = n => integer(n) && n > 0 && n <= year;
-    const option = (k, v) => typeof v === 'string' && (v === '' || own(options[k], v));
-    const validHeight = h => h === null || (integer(h) && h >= 50 && h <= 220);
+  function saved(s) {
+    return {v: 3, a: s.a, sum: s.sum, on: s.on, seen: s.seen};
+  }
 
-    function valid(saved) {
-      if (!exact(saved, ['v', 'a', 'sum']) || saved.v !== 2 ||
-          !exact(saved.sum, grades) || !grades.every(g => integer(saved.sum[g]))) return false;
-      const a = saved.a;
-      if (!exact(a, fields) || !object(a.last) || !object(a.pick)) return false;
-      if (!selects.every(k => option(k, a[k]))) return false;
-      if (!groups.every(k => Array.isArray(a[k]) && new Set(a[k]).size === a[k].length &&
-          a[k].every(v => typeof v === 'string' && own(options[k], v)))) return false;
-      if ((a.people !== null && (!integer(a.people) || a.people < 1)) ||
-          (a.budget !== null && !integer(a.budget)) || (a.built !== null && !validYear(a.built))) return false;
-      if (!Object.entries(a.last).every(([k, v]) => own(last, k) &&
-          (v === false || v === null || (validYear(v) && (a.built === null || v >= a.built))))) return false;
-      if (![a.start, a.move].every(v => v === '' || date(v))) return false;
-      if (!Object.entries(a.pick).every(([k, v]) => workKeys.has(k) && typeof v === 'boolean')) return false;
-      if (!Array.isArray(a.family) || a.family.length > 8 ||
-          (a.family.length && a.people !== a.family.length)) return false;
-      const ids = new Set();
-      return a.family.every(p => {
-        if (!exact(p, ['id', 'sex', 'age', 'h', 'main']) ||
-            !(integer(p.id) || (typeof p.id === 'string' && p.id.trim().length > 0)) ||
-            ids.has(String(p.id)) || !option('sex', p.sex) || !option('age', p.age) ||
-            !validHeight(p.h) || typeof p.main !== 'boolean') return false;
-        ids.add(String(p.id));
-        return true;
-      });
+  function checked(a, seen) {
+    try {
+      if (!object(a) || !Array.isArray(seen) || Object.keys(a).length !== fields.length ||
+          !fields.every(k => own(a, k))) return null;
+      const next = make(a, seen);
+      return S.valid(saved(next), data, year) ? next : null;
+    } catch {
+      return null;
     }
+  }
 
-    function load(raw) {
-      const saved = JSON.parse(raw);
-      const next = upgrade(saved);
-      if (!valid(next)) throw new Error('기록 형식');
-      return {saved: next, migrated: saved.v === 1};
-    }
-
-    if (!$('inputs')) {
-      const stored = () => {
-        try { return load(localStorage.getItem(key)).saved.a; }
-        catch { return empty(); }
-      };
-      IW.start.family = () => family(stored());
-      IW.start.chosen = () => {
-        const a = stored();
-        return chosen(a, decide(a, works, year).rows);
-      };
-      return;
-    }
-
-    const boxes = k => [...$('inputs').querySelectorAll(`input[name="s-${k}"]`)];
-    const write = (id, text) => { $(id).textContent = text; };
-    const el = (tag, text = '') => {
-      const e = document.createElement(tag);
-      e.textContent = text;
-      return e;
-    };
-    const button = text => {
-      const b = el('button', text);
-      b.type = 'button';
-      return b;
-    };
-    const pressed = (b, on) => b.setAttribute('aria-pressed', String(on));
-    const memberRows = () => [...$('members').children];
-    const memberField = (row, k) => row.querySelector(`[name="s-${k}"]`);
-    const memberUndo = [];
-    const pickButtons = new Map();
-    const clearing = new Set();
-    let a, record, result, undo, pending, manualPeople;
-    let locked = false;
-    let lastRaw = null;
-    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-    let invalid = false;
-    let memberSerial = 0;
-    let briefText = '';
-    let briefVersion = 0;
-
-    IW.start.family = () => record ? family(record.a) : [];
-    IW.start.chosen = () => record ? chosen(record.a, result.rows) : [];
-
-    function makeMember(p) {
-      const row = $('member-template').content.firstElementChild.cloneNode(true);
-      row.memberId = p.id;
-      for (const k of ['sex', 'age', 'h']) memberField(row, k).value = p[k] ?? '';
-      memberField(row, 'main').checked = p.main;
-      const error = row.querySelector('.s-error');
-      error.id = 's-height-error-' + ++memberSerial;
-      memberField(row, 'h').setAttribute('aria-describedby', error.id);
-      row.querySelector('.s-remove').onclick = () => {
-        const next = row.nextElementSibling;
-        memberUndo.push(() => $('members').insertBefore(row, next));
-        row.remove();
-        familyChanged();
-        $('undo-member').focus();
-      };
-      return row;
-    }
-
-    function syncPeople() {
-      const rows = memberRows();
-      const n = rows.length;
-      rows.forEach((row, i) => {
-        const title = '식구 ' + (i + 1);
-        row.setAttribute('aria-label', title);
-        row.querySelector('.s-person-title').textContent = title;
-        row.querySelector('.s-remove').setAttribute('aria-label', title + ' 빼기');
-      });
-      $('people').disabled = n > 0;
-      $('people').value = n || manualPeople || '';
-      $('add-member').disabled = n >= 8;
-      $('undo-member').disabled = !memberUndo.length;
-      write('family-count', n ? `식구 ${n}명을 적었습니다. 함께 살 사람 수에 반영했습니다.` : '식구를 적지 않으면 사람 수를 직접 적습니다.');
-    }
-
-    function familyChanged() {
-      syncPeople();
-      refresh();
-    }
-
-    $('add-member').onclick = () => {
-      const rows = memberRows();
-      if (rows.length >= 8) return;
-      if (!rows.length) manualPeople = $('people').value;
-      const ids = new Set(rows.map(row => String(row.memberId)));
-      let id = 1;
-      while (ids.has(String(id))) id++;
-      const row = makeMember({id, sex: '', age: '', h: null, main: false});
-      $('members').append(row);
-      memberUndo.push(() => row.remove());
-      familyChanged();
-      memberField(row, 'sex').focus();
-    };
-    $('undo-member').onclick = () => {
-      const reverse = memberUndo.pop();
-      if (!reverse) return;
-      reverse();
-      familyChanged();
-      if ($('undo-member').disabled) $('add-member').focus();
-    };
-
-    function fill(value, live = false) {
-      const previous = a;
-      const changed = k => !live || !same(previous[k], value[k]);
-      a = copy(value);
-      if (!live) clearing.clear();
-      if (changed('family')) {
-        memberUndo.length = 0;
-        $('members').replaceChildren(...a.family.map(makeMember));
-      }
-      if (changed('family') || changed('people')) {
-        manualPeople = a.family.length ? '' : a.people ?? '';
-        syncPeople();
-      }
-      for (const k of [...selects, ...numbers, 'start', 'move']) {
-        if (changed(k)) $(k).value = a[k] ?? '';
-      }
-      for (const k of ['has', 'spot']) for (const box of boxes(k)) box.checked = a[k].includes(box.value);
-      for (const k of parts) {
-        const v = a.last[k];
-        if (live && previous.last[k] === v) continue;
-        $('never-' + k).checked = v === false;
-        $('last-' + k).value = validYear(v) ? v : '';
-      }
-      renderValues();
-    }
-
-    function read() {
-      invalid = false;
-      function number(k, isYear = false) {
-        const input = $(k);
-        const value = input.value === '' ? null : input.valueAsNumber;
-        let error = '';
-        if (input.validity.badInput || (value !== null && (!integer(value) || value < Number(input.min)))) {
-          error = Number(input.min) ? '1 이상의 정수를 적습니다.' : '0 이상의 정수를 적습니다.';
-        } else if (isYear && value !== null && value > year) {
-          error = year + '년까지 적을 수 있습니다.';
-        } else if (k.startsWith('last-') && value !== null && a.built !== null && value < a.built) {
-          error = '준공 연도와 같거나 그 뒤의 해를 적습니다.';
-        }
-        input.setAttribute('aria-invalid', String(Boolean(error)));
-        write('err-' + k, error);
-        if (error) invalid = true;
-        return error ? null : value;
-      }
-      for (const k of selects) a[k] = $(k).value;
-      for (const k of numbers) a[k] = number(k, k === 'built');
-      for (const k of ['has', 'spot']) {
-        const checked = boxes(k).filter(b => b.checked).map(b => b.value);
-        a[k] = [...a[k].filter(v => checked.includes(v)), ...checked.filter(v => !a[k].includes(v))];
-      }
-      a.family = memberRows().map(row => {
-        const field = k => memberField(row, k);
-        const input = field('h');
-        const h = input.value === '' ? null : input.valueAsNumber;
-        const bad = input.validity.badInput || !validHeight(h);
-        input.setAttribute('aria-invalid', String(bad));
-        row.querySelector('.s-error').textContent = bad ? '50부터 220까지 정수로 적습니다.' : '';
-        row.querySelector('svg').style.height = ((bad || h === null ? 160 : h) / 2) + 'px';
-        if (bad) invalid = true;
-        return {id: row.memberId, sex: field('sex').value, age: field('age').value,
-          h: bad ? null : h, main: field('main').checked};
-      });
-      if (a.family.length) a.people = a.family.length;
-      for (const k of parts) {
-        const never = $('never-' + k).checked;
-        const input = $('last-' + k);
-        input.disabled = never;
-        if (never) {
-          a.last[k] = false;
-          input.removeAttribute('aria-invalid');
-          write('err-last-' + k, '');
-        } else {
-          const v = number('last-' + k, true);
-          if (v !== null) a.last[k] = v;
-          else if (a.last[k] !== null) delete a.last[k];
-        }
+  function defaults(withAsk) {
+    const a = S.empty();
+    if (withAsk && ask?.v === 1 && object(ask.a)) {
+      for (const k of S.CORE) {
+        if (['self', 'turn', 'unsure'].includes(ask.a[k])) a.visit[k] = ask.a[k];
       }
     }
+    a.way = currentWay();
+    return make(a, []);
+  }
 
-    function renderValues() {
-      const order = a.value;
-      for (const b of $('values').querySelectorAll('button')) {
-        const i = order.indexOf(b.value);
-        pressed(b, i >= 0);
-        b.textContent = (i >= 0 ? (i + 1) + '. ' : '') + options.value[b.value];
-      }
-      $('order').replaceChildren(...order.map((k, i) => {
-        const li = el('li');
-        const actions = el('span');
-        actions.className = 's-rank-actions';
-        li.append(el('strong', `${i + 1}순위 ${options.value[k]}`), actions);
-        for (const step of [-1, 1]) {
-          const label = step < 0 ? '앞으로' : '뒤로';
-          const b = button(label);
-          const to = i + step;
-          b.disabled = to < 0 || to >= order.length;
-          b.setAttribute('aria-label', options.value[k] + ' ' + label);
-          b.onclick = () => {
-            [order[i], order[to]] = [order[to], order[i]];
-            renderValues();
-            refresh();
-            const buttons = $('order').children[to].querySelectorAll('button');
-            const target = buttons[step < 0 ? 0 : 1];
-            (target.disabled ? buttons[step < 0 ? 1 : 0] : target).focus();
-            write('value-count', `${options.value[k]}을 ${to + 1}순위로 옮겼습니다.`);
-          };
-          actions.append(b);
-        }
-        return li;
-      }));
-      write('value-count', order.length + '개를 골랐습니다.');
-    }
-    $('values').onclick = event => {
-      const b = event.target.closest('button[name="s-value"]');
-      if (!b) return;
-      const i = a.value.indexOf(b.value);
-      if (i < 0) a.value.push(b.value);
-      else a.value.splice(i, 1);
-      renderValues();
-      refresh();
-    };
-
-    function buildPicks() {
-      const sections = new Map();
-      for (const w of works) {
-        if (!sections.has(w.group)) {
-          const field = el('fieldset');
-          const buttons = el('div');
-          buttons.className = 'pick';
-          field.append(el('legend', w.group), buttons);
-          $('picks').append(field);
-          sections.set(w.group, buttons);
-        }
-        const b = button(w.t);
-        b.dataset.work = w.k;
-        b.name = 's-pick';
-        b.value = w.k;
-        b.onclick = () => {
-          const row = result.rows.find(r => r.k === w.k);
-          const on = !selected(a, row);
-          if (on === (row.grade === 'must')) delete a.pick[w.k];
-          else a.pick[w.k] = on;
-          refresh();
-        };
-        sections.get(w.group).append(b);
-        pickButtons.set(w.k, b);
-      }
-    }
-    $('pick-reset').onclick = () => {
-      a.pick = {};
-      refresh();
-    };
-
-    function renderPicks() {
-      let count = 0;
-      for (const w of result.rows) {
-        const on = selected(a, w);
-        pressed(pickButtons.get(w.k), on);
-        if (on) count++;
-      }
-      write('pick-count', `공사 ${count}개를 켜고 ${result.rows.length - count}개를 껐습니다.`);
-    }
-
-    const dialog = $('results');
-    let activeGrade = 'must';
-    function showTab(g, focus = false) {
-      activeGrade = g;
-      for (const k of grades) {
-        const tab = $('title-' + k);
-        const on = k === g;
-        tab.setAttribute('aria-selected', String(on));
-        pressed(tab, on);
-        tab.tabIndex = on ? 0 : -1;
-        $('panel-' + k).hidden = !on;
-      }
-      $('panels').scrollTop = 0;
-      if (focus) $('title-' + g).focus();
-    }
-    function renderDetails() {
-      for (const g of grades) {
-        write('title-' + g, `${titles[g]} ${result.sum[g]}개`);
-        const items = result.rows.filter(w => w.grade === g).map(w => {
-          const li = el('li');
-          li.append(el('strong', w.t));
-          if (w.changed) {
-            const mark = el('span', '우리 집 조건 반영');
-            mark.className = 's-mark';
-            li.append(mark);
-          }
-          const link = el('a', w.label + ' 보기');
-          link.href = w.href;
-          const picture = el('a', '그림으로 보기');
-          picture.href = w.page + '.html#' + w.id;
-          li.append(el('p', w.why), link, picture);
-          return li;
-        });
-        $('list-' + g).replaceChildren(...(items.length ? items : [el('li', '해당하는 공사가 없습니다.')]));
-      }
-    }
-    function afterClose() {
-      dialog.hidden = true;
-      dialog.removeAttribute('open');
-      dialog.classList.remove('s-modal', 's-inline');
-      $('result').classList.remove('s-expanded');
-      $('detail').setAttribute('aria-expanded', 'false');
-      $('detail').focus();
-    }
-    function closeDetails() {
-      if (dialog.classList.contains('s-modal') && dialog.open) dialog.close();
-      else afterClose();
-    }
-    $('detail').onclick = () => {
-      if (!dialog.hidden) return closeDetails();
-      renderDetails();
-      dialog.hidden = false;
-      $('detail').setAttribute('aria-expanded', 'true');
-      if (typeof dialog.showModal === 'function') {
-        dialog.classList.add('s-modal');
-        try { dialog.showModal(); }
-        catch { dialog.classList.remove('s-modal'); }
-      }
-      if (!dialog.classList.contains('s-modal')) {
-        dialog.classList.add('s-inline');
-        dialog.setAttribute('open', '');
-        $('result').classList.add('s-expanded');
-      }
-      showTab('must', true);
-    };
-    $('close').onclick = closeDetails;
-    dialog.addEventListener('close', () => { if (!dialog.open) afterClose(); });
-    dialog.addEventListener('click', event => {
-      if (event.target === dialog && dialog.classList.contains('s-modal')) closeDetails();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && dialog.classList.contains('s-inline')) closeDetails();
-    });
-    $('tabs').onclick = event => {
-      const tab = event.target.closest('[data-grade]');
-      if (tab) showTab(tab.dataset.grade, true);
-    };
-    $('tabs').onkeydown = event => {
-      const i = grades.indexOf(activeGrade);
-      const at = {ArrowRight: (i + 1) % 3, ArrowLeft: (i + 2) % 3,
-        ArrowDown: (i + 1) % 3, ArrowUp: (i + 2) % 3, Home: 0, End: 2};
-      if (!own(at, event.key)) return;
-      event.preventDefault();
-      showTab(grades[at[event.key]], true);
-    };
-
-    const seen = {};
-    function paint() {
-      const must = result.rows.filter(w => w.grade === 'must'), house = $('home');
-      for (const pin of house.querySelectorAll('.pin')) {
-        const room = pin.dataset.room, n = must.filter(w => w.rooms.includes(room)).length;
-        pin.classList.toggle('must', n > 0);
-        for (const g of house.querySelectorAll(`.cell[data-room="${room}"]`)) g.classList.toggle('must', n > 0);
-        pin.querySelector('i')?.remove();
-        if (n) pin.append(el('i', n));
-        pin.classList.remove('now');
-        if (room in seen && seen[room] !== n) { void pin.offsetWidth; pin.classList.add('now'); }
-        seen[room] = n;
-      }
-      const whole = must.filter(w => !w.rooms.length).length;
-      write('home-note', '색이 든 방에 꼭 할 공사가 있습니다.' + (whole ? ` 집 전체 공사는 ${whole}개입니다.` : ''));
-    }
-
-    function render() {
-      $('count').replaceChildren(...grades.map(g => {
-        const count = el('div');
-        count.append(el('small', titles[g]), el('b', result.sum[g] + '개'));
-        return count;
-      }));
-      write('detail', `꼭 할 공사 ${result.sum.must}개 자세히 보기`);
-      paint();
-      renderPicks();
-      if (!dialog.hidden) renderDetails();
-      const names = result.missing.map(k => k.startsWith('last.') ? last[k.slice(5)] + ' 공사 연도' : labels[k]);
-      write('missing', names.length > 2 ? `빈칸 ${names.length}개를 채우면 추천이 달라질 수 있습니다.` :
-        names.length ? names.join(', ') + ' 항목을 채우면 추천이 달라질 수 있습니다.' : '입력한 내용으로 공사를 나눴습니다.');
-    }
-
-    function latest() {
-      let raw;
-      try { raw = localStorage.getItem(key); }
-      catch {
-        write('storage', '이 브라우저에서는 기록을 저장하지 못할 수 있습니다. 기록을 파일로 내보낼 수 있습니다.');
-        return null;
-      }
-      if (raw === lastRaw) return {raw};
-      if (raw === null) return {raw, a: {...empty(), way: currentWay()}};
-      try {
-        const {saved, migrated} = load(raw);
-        return {raw, a: saved.a, migrated};
-      } catch {
-        locked = true;
-        write('storage', '저장된 기록을 읽지 못했습니다. 원래 기록을 보호하기 위해 자동 저장을 멈췄습니다. 새 기록은 파일로 내보낼 수 있습니다.');
-        return null;
-      }
-    }
-
-    function sync(checkWay = false) {
-      if (locked || invalid) {
-        // 다른 칸을 고치는 중이라 저장을 멈췄어도 위쪽 막대에서 바꾼 방식은 따라간다.
-        if (checkWay && matchWay()) refresh();
-        return;
-      }
-      const next = latest();
-      const changed = next && next.raw !== lastRaw;
-      if (!changed && !checkWay) return;
-      const input = document.activeElement;
-      if (changed && input && (
-        [...numbers, 'start', 'move'].some(k => input === $(k) && a[k] !== next.a[k]) ||
-        parts.some(k => input === $('last-' + k) && a.last[k] !== next.a.last[k]) ||
-        (input === $('people') || input.name === 's-h') && !same(a.family, next.a.family)
-      )) {
-        input.addEventListener('blur', () => sync(checkWay), {once: true});
-        return;
-      }
-      if (changed) {
-        lastRaw = next.raw;
-        if (a.way !== next.a.way) write('way-status', '');
-        fill(next.a, true);
-        write('storage', '');
-      }
-      // 다른 창의 조사만 받아올 때는 그 창에서 저장한 방식을 유지한다.
-      const adjusted = matchWay(checkWay);
-      if (changed || adjusted) refresh(adjusted);
-    }
-
-    function save(previous) {
-      if (locked) return;
-      const next = latest();
-      if (!next) return;
-      if (next.raw !== lastRaw) {
-        const merged = {...next.a};
-        if (previous) {
-          for (const k of fields) {
-            if (!same(previous[k], a[k])) merged[k] = a[k];
-          }
-        }
-        const ok = previous && valid({...record, a: merged});
-        lastRaw = next.raw;
-        fill(ok ? merged : next.a, true);
-        refresh(false);
-        if (!ok) {
-          write('storage', '다른 창의 기록을 불러왔습니다. 바꾼 내용을 다시 확인합니다.');
-          return;
-        }
-      }
-      try {
-        const raw = JSON.stringify(record);
-        localStorage.setItem(key, raw);
-        lastRaw = raw;
-        write('storage', '');
-      } catch {
-        write('storage', '이 브라우저에 저장하지 못했습니다. 닫기 전에 기록을 내보냅니다.');
-      }
-    }
-
-    function clearCopy() {
-      briefVersion++;
-      write('copy-status', '');
-      $('plain').hidden = true;
-      $('plain').value = '';
-    }
-
-    function refresh(persist = true) {
-      read();
-      pending = null;
-      $('confirm').hidden = true;
-      write('plan-status', '');
-      clearCopy();
-      write('invalid', invalid ? '표시된 칸을 확인합니다. 고치기 전에는 새 결과를 저장하지 않습니다.' : '');
-      for (const k of ['plan', 'make', 'export', 'copy', 'print', 'detail', 'pick-reset']) $(k).disabled = invalid;
-      for (const b of pickButtons.values()) b.disabled = invalid;
-      if (invalid) {
-        $('brief').hidden = true;
-        return;
-      }
-      const previous = record?.a;
-      result = decide(a, works, year);
-      record = {v: 2, a: copy(a), sum: result.sum};
-      render();
-      if (persist) save(previous);
-      if (!$('brief').hidden) summary();
-    }
-
-    const currentWay = () => IW.way?.get?.() ?? document.documentElement.dataset.way ?? '';
-
-    function setWay() {
-      write('way-status', '');
-      try {
-        if (typeof IW.way?.set === 'function' && IW.way.set($('way').value) !== false) return true;
-      } catch {}
-      write('way-status', '공사 방식을 적용하지 못했습니다. 위쪽 막대에서 방식을 고릅니다.');
+  // 다른 쪽에서 바꾼 공사 방식이 기록에 남은 예전 방식보다 최신이다
+  function storedWay() {
+    try {
+      return localStorage.getItem('iw-way') !== null;
+    } catch {
       return false;
     }
+  }
 
-    function matchWay(allowChange = true) {
-      const way = currentWay();
-      if (!way) {
-        write('way-status', a.way ?
-          '지금 안내서는 전체 보기입니다. ‘이 방식으로 안내서 보기’를 누르면 여기서 고른 방식에 맞춰 보여 줍니다.' : '');
-        return false;
-      }
-      if (!allowChange || way === a.way || (way !== 'turn' && way !== 'self')) return false;
-      if (a.way) {
-        undo = copy(invalid && record ? record.a : a);
-        $('undo').disabled = false;
-        write('way-status', `안내서에서 고른 대로 공사 방식을 ${options.way[way]}로 바꿨습니다. 이전 답으로 돌아가려면 되돌리기를 누르세요.`);
-      } else write('way-status', '');
-      $('way').value = way;
-      return true;
+  function decode(raw, initial = false) {
+    const original = JSON.parse(raw);
+    const next = S.upgrade(original, ask);
+    if (!next || !S.valid(next, data, year)) throw new Error();
+    const a = copy(next.a);
+    if (!a.way || (initial && storedWay())) a.way = currentWay();
+    const result = checked(a, next.seen);
+    if (!result) throw new Error();
+    return {result, migrated: original.v !== 3 || !same(original, saved(result))};
+  }
+
+  function latest(initial = false) {
+    let raw;
+    try {
+      raw = localStorage.getItem(key);
+    } catch {
+      write('storage', '이 브라우저에서는 기록을 저장하지 못할 수 있어요. 닫기 전에 조사 기록을 파일로 내보내 주세요.');
+      return null;
     }
-
-    function replace(value, message, remember = true) {
-      undo = remember ? record.a : null;
-      $('undo').disabled = !undo;
-      resetShare();
-      fill(value);
-      refresh();
-      if (a.way) setWay();
-      else write('way-status', '');
-      write('record-status', message);
+    if (!initial && raw === lastRaw) return {raw};
+    try {
+      if (raw === null) {
+        const result = defaults(initial);
+        return {raw, result, migrated: initial && (Object.keys(result.a.visit).length > 0 || Boolean(result.a.way))};
+      }
+      return {raw, ...decode(raw, initial)};
+    } catch {
+      locked = true;
+      write('storage', '저장된 기록을 읽지 못했어요. 원래 기록을 보호하려고 자동 저장을 멈췄어요. 새 기록은 파일로 내보내 주세요.');
+      return null;
     }
+  }
 
-    const initial = latest();
-    lastRaw = initial?.raw ?? null;
-    buildPicks();
-    fill(initial?.a ?? {...empty(), way: currentWay()});
-    const adjusted = matchWay();
-    refresh(adjusted || Boolean(initial?.migrated));
+  function save() {
+    if (locked) return;
+    try {
+      const raw = JSON.stringify(saved(state));
+      localStorage.setItem(key, raw);
+      lastRaw = raw;
+      write('storage', '');
+    } catch {
+      write('storage', '이 브라우저에 저장하지 못했어요. 닫기 전에 조사 기록을 파일로 내보내 주세요.');
+    }
+  }
 
-    window.addEventListener('storage', event => {
-      if (event.key === key || event.key === null) sync();
-    });
-    window.addEventListener('pageshow', event => {
-      if (event.persisted) sync(true);
-    });
+  function mergeMap(base, patch, remote) {
+    const out = {...remote};
+    for (const k of new Set([...Object.keys(base), ...Object.keys(patch)])) {
+      if (same(base[k], patch[k])) continue;
+      if (own(patch, k)) out[k] = patch[k];
+      else delete out[k];
+    }
+    return out;
+  }
 
-    $('inputs').addEventListener('input', event => {
-      const input = event.target;
-      if (input === $('start') || input === $('move')) {
-        if (input.value || input.validity.badInput) clearing.delete(input);
-        return;
+  function mergeList(base, patch, remote) {
+    const kept = remote.filter(v => !base.includes(v) || patch.includes(v));
+    for (const v of patch) {
+      if (!base.includes(v) && !kept.includes(v)) kept.push(v);
+    }
+    if (patch.every(v => base.includes(v)) && base.every(v => patch.includes(v))) {
+      return [...patch, ...kept.filter(v => !patch.includes(v))];
+    }
+    return kept;
+  }
+
+  function mergeFamily(base, patch, remote) {
+    const byId = (list, id) => list.find(p => String(p.id) === String(id));
+    const out = [];
+    for (const p of remote) {
+      const old = byId(base, p.id);
+      const local = byId(patch, p.id);
+      if (old && !local) continue;
+      out.push(old && local ? mergeMap(old, local, p) : p);
+    }
+    for (const p of patch) {
+      if (!byId(base, p.id) && !byId(out, p.id)) out.push(p);
+    }
+    return out;
+  }
+
+  function merge(base, local, remote) {
+    const a = {...remote};
+    for (const k of fields) {
+      if (same(base[k], local[k])) continue;
+      if (k === 'mbti') {
+        // 네 축을 따로 합쳐 다른 창에서 고른 글자를 지우지 않는다
+        const [was, now, there] = [base, local, remote].map(v => v.mbti || '----');
+        const letters = [...there].map((v, i) => (was[i] === now[i] ? v : now[i])).join('');
+        a.mbti = letters === '----' ? '' : letters;
+      } else if (object(local[k]) && object(base[k]) && object(remote[k])) {
+        a[k] = mergeMap(base[k], local[k], remote[k]);
+      } else if (k === 'family') {
+        a.family = mergeFamily(base.family, local.family, remote.family);
+      } else if (['has', 'spot', 'value', 'sick'].includes(k)) {
+        a[k] = mergeList(base[k], local[k], remote[k]);
+      } else {
+        a[k] = local[k];
       }
-      if (input.name === 's-age') {
-        const flag = {baby: 'baby', child: 'child', teen: 'child', senior: 'senior'}[input.value];
-        if (flag) boxes('has').find(b => b.value === flag).checked = true;
-      }
-      if (input === $('people') && !input.disabled) manualPeople = input.value;
-      write('record-status', '');
-      refresh();
-      if (input === $('way')) setWay();
-    });
+    }
+    if (a.family.length) a.people = a.family.length;
+    if (a.sick.includes('none') && a.sick.length > 1) {
+      a.sick = local.sick.includes('none') ? ['none'] : a.sick.filter(k => k !== 'none');
+    }
+    if (!['apt', 'mixed'].includes(a.type)) a.plan = '';
+    // 평수를 비우고 크기만 고른 창이 나중이면 앞서 적은 평수를 비운다
+    if (local.area === null && base.size !== local.size) a.area = null;
+    if (a.area !== null) a.size = S.bucket(a.area);
+    if (a.fixed === 'none') a.last = Object.fromEntries(parts.map(k => [k, false]));
+    if (a.fixed === 'unsure') a.last = {};
+    return a;
+  }
 
-    for (const k of ['start', 'move']) {
-      const input = $(k);
-      const commit = value => {
-        clearing.delete(input);
-        if (a[k] === value) return;
-        a[k] = value;
-        write('record-status', '');
-        refresh();
-      };
-      input.addEventListener('change', () => {
-        if (date(input.value)) commit(input.value);
-        else if (!input.value && !input.validity.badInput) {
-          if (document.activeElement === input) clearing.add(input);
-          else commit('');
+  function publish(next, persist, remote = false, reset = false) {
+    const previous = state;
+    state = next;
+    if (reset || (remote && !same(previous.a.family, state.a.family))) {
+      undoMembers.length = 0;
+      manualPeople = state.a.family.length ? null : state.a.people;
+    }
+    if (reset) {
+      for (const input of invalid) error(input, '');
+      invalid.clear();
+      deferred.clear();
+      budgetWarned = false;
+      $('budget-warning').hidden = true;
+    }
+    if (persist) save();
+    matchWay();
+    render(previous, remote, reset);
+    document.dispatchEvent(new CustomEvent('iw-start'));
+  }
+
+  function commit(patch, seen = state.seen, replace = false) {
+    if (!object(patch) || !Object.keys(patch).every(k => fields.includes(k))) return false;
+    let local;
+    try {
+      local = replace ? copy(patch) : {...state.a, ...copy(patch)};
+    } catch {
+      return false;
+    }
+    if (!checked(local, seen)) return false;
+    let next = null;
+    let remote = false;
+    const disk = locked ? null : latest();
+    if (disk?.result) {
+      remote = true;
+      lastRaw = disk.raw;
+      if (!replace) {
+        const merged = merge(state.a, local, disk.result.a);
+        const combined = [...new Set([...disk.result.seen, ...seen])];
+        next = checked(merged, combined);
+        if (!next) {
+          publish(disk.result, false, true);
+          write('sync-note', '다른 창의 기록을 불러왔어요. 방금 바꾼 내용을 다시 확인해 주세요.');
+          return false;
         }
+      }
+    }
+    if (!next) next = checked(local, [...seen]);
+    if (!next) return false;
+    const overrides = {...next.a.pick};
+    for (const row of next.rows) {
+      if (!own(overrides, row.k)) continue;
+      const base = row.grade === 'must' || (row.grade === 'good' && row.hit);
+      if (overrides[row.k] === base) delete overrides[row.k];
+    }
+    if (!same(overrides, next.a.pick)) next = make({...next.a, pick: overrides}, next.seen);
+    if (!replace && !remote && same(saved(state), saved(next))) return true;
+    write('sync-note', '');
+    publish(next, true, remote, replace);
+    return true;
+  }
+
+  function set(patch) {
+    return commit(patch);
+  }
+
+  function replace(a, seen = []) {
+    return commit(a, seen, true);
+  }
+
+  function sync(checkWay = false) {
+    const disk = locked ? null : latest();
+    if (disk?.result) {
+      lastRaw = disk.raw;
+      let next = disk.result;
+      if (checkWay && next.a.way !== currentWay()) {
+        next = make({...next.a, way: currentWay()}, next.seen);
+      }
+      write('storage', '');
+      publish(next, disk.migrated || !same(next.a, disk.result.a), true);
+    } else if (checkWay && currentWay() !== state.a.way) {
+      set({way: currentWay()});
+    }
+  }
+
+  const initial = latest(true);
+  lastRaw = initial?.raw ?? null;
+  state = initial?.result ?? defaults(true);
+  manualPeople = state.a.family.length ? null : state.a.people;
+  IW.start = {
+    data,
+    get: () => state,
+    set,
+    replace,
+    go,
+    family: () => state.a.family.filter(p => p.h !== null).map(({h, main, age, sex}) => ({h, main, age, sex})),
+    chosen: () => [...state.on],
+  };
+  if (initial?.migrated) save();
+  matchWay();
+
+  function error(input, message) {
+    const id = input.getAttribute('aria-describedby');
+    const note = id && document.getElementById(id);
+    if (note) note.textContent = message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+      invalid.add(input);
+    } else {
+      input.removeAttribute('aria-invalid');
+      invalid.delete(input);
+    }
+  }
+
+  function fill(input, value, remote = false, force = false) {
+    if (!input) return;
+    const text = value == null ? '' : String(value);
+    if (!force && (invalid.has(input) || document.activeElement === input)) {
+      if (remote && input.value !== text) deferred.add(input);
+      return;
+    }
+    if (input.value !== text) input.value = text;
+    if (force) error(input, '');
+    deferred.delete(input);
+  }
+
+  function numeric(input, min, max, amount = false) {
+    const text = amount ? input.value.replace(/,/g, '').trim() : input.value;
+    if (input.validity.badInput || (text !== '' && !/^\d+$/.test(text))) {
+      error(input, '정수로 적어 주세요.');
+      return undefined;
+    }
+    const n = text === '' ? null : Number(text);
+    if (n !== null && (!Number.isSafeInteger(n) || n < min || n > max)) {
+      const range = max === Number.MAX_SAFE_INTEGER ? `${min} 이상` : `${min}부터 ${max}까지`;
+      error(input, max === Number.MAX_SAFE_INTEGER && n > 0 ? '너무 큰 수예요. 다시 확인해 주세요.' :
+        `${range}의 정수로 적어 주세요.`);
+      return undefined;
+    }
+    error(input, '');
+    return n;
+  }
+
+  function numberInput(id, min, max, change) {
+    const input = $(id);
+    input.addEventListener('input', () => {
+      deferred.delete(input);
+      const n = numeric(input, min, max);
+      if (n === undefined) return;
+      if (!change(n)) error(input, '다른 칸에 적은 값과 맞는지 확인해 주세요.');
+    });
+  }
+
+  function formatAmount(input, n) {
+    const digits = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, '').length;
+    input.value = n === null ? '' : fmt(n);
+    let pos = 0;
+    let count = 0;
+    while (pos < input.value.length && count < digits) {
+      if (/\d/.test(input.value[pos])) count++;
+      pos++;
+    }
+    input.setSelectionRange(pos, pos);
+  }
+
+  function amountInput(id, change) {
+    const input = $(id);
+    input.addEventListener('input', () => {
+      deferred.delete(input);
+      const n = numeric(input, 0, Number.MAX_SAFE_INTEGER, true);
+      if (n === undefined) return;
+      formatAmount(input, n);
+      if (!change(n)) error(input, '금액을 다시 확인해 주세요.');
+    });
+  }
+
+  function memberField(row, k) {
+    return row.querySelector(`[name="s-${k}"]`);
+  }
+
+  function memberRows() {
+    return [...$('members').children];
+  }
+
+  function newMember(list) {
+    const ids = new Set(list.map(p => String(p.id)));
+    // 두 창에서 한 명씩 더해도 번호가 겹치지 않게 한다
+    let id;
+    do id = 1 + Math.floor(Math.random() * 1e12); while (ids.has(String(id)));
+    return {id, sex: '', age: '', h: null, main: false};
+  }
+
+  // 누른 단추가 잠기면 옆 단추로 초점을 옮긴다
+  function hop(from, to) {
+    if (from.disabled && !to.disabled) to.focus({preventScroll: true});
+  }
+
+  function familyChange(list, people = list.length || manualPeople) {
+    const before = {family: copy(state.a.family), people: state.a.people, has: [...state.a.has]};
+    if (!before.family.length) manualPeople = before.people;
+    if (!set({family: list, people})) return false;
+    undoMembers.push(before);
+    $('undo-member').disabled = !undoMembers.length;
+    return true;
+  }
+
+  function addMember(focus = true) {
+    const list = [...state.a.family];
+    if (list.length >= 8) return;
+    list.push(newMember(list));
+    if (familyChange(list) && focus) memberField($('members').lastElementChild, 'sex').focus();
+  }
+
+  function removeMember(id) {
+    const list = state.a.family.filter(p => p.id !== id);
+    if (familyChange(list)) $('undo-member').focus();
+  }
+
+  function makeMember(p) {
+    const row = $('member-template').content.firstElementChild.cloneNode(true);
+    row.memberId = p.id;
+    const message = row.querySelector('.s-error');
+    message.id = 's-height-error-' + ++serial;
+    memberField(row, 'h').setAttribute('aria-describedby', message.id);
+    for (const k of ['sex', 'age', 'h', 'main']) {
+      const input = memberField(row, k);
+      input.addEventListener(k === 'h' ? 'input' : 'change', () => {
+        deferred.delete(input);
+        const value = k === 'h' ? numeric(input, 50, 220) : k === 'main' ? input.checked : input.value;
+        if (value === undefined) return;
+        const family = state.a.family.map(person => person.id === row.memberId ? {...person, [k]: value} : person);
+        const patch = {family};
+        if (k === 'age') {
+          const flag = {baby: 'baby', child: 'child', teen: 'child', senior: 'senior'}[value];
+          if (flag && !state.a.has.includes(flag)) patch.has = [...state.a.has, flag];
+        }
+        set(patch);
       });
-      input.addEventListener('blur', () => {
-        if (clearing.has(input) && !input.value && !input.validity.badInput) commit('');
-        else if (!date(input.value)) input.value = a[k];
-        clearing.delete(input);
-      });
     }
+    row.querySelector('.s-remove').onclick = () => removeMember(row.memberId);
+    return row;
+  }
 
-    $('use-way').onclick = () => {
-      if (setWay()) write('way-status', '안내서에 공사 방식을 적용했습니다.');
-    };
-    document.addEventListener('iw-way', () => {
-      write('way-status', '');
-      sync(true);
+  function renderFamily(remote, force) {
+    const a = state.a;
+    const rows = memberRows();
+    for (const row of rows) {
+      if (a.family.some(p => p.id === row.memberId)) continue;
+      if (remote && row.contains(document.activeElement)) {
+        deferred.add(document.activeElement);
+        continue;
+      }
+      for (const input of all('input,select', row)) {
+        invalid.delete(input);
+        deferred.delete(input);
+      }
+      row.remove();
+    }
+    a.family.forEach((p, i) => {
+      let row = rows.find(r => r.memberId === p.id);
+      if (!row) row = makeMember(p);
+      if ($('members').children[i] !== row && !row.contains(document.activeElement)) {
+        $('members').insertBefore(row, $('members').children[i] || null);
+      }
+      const title = '식구 ' + (i + 1);
+      row.setAttribute('aria-label', title);
+      row.querySelector('.s-person-title').textContent = title;
+      row.querySelector('.s-remove').setAttribute('aria-label', title + ' 빼기');
+      for (const k of ['sex', 'age', 'h']) fill(memberField(row, k), p[k], remote, force);
+      const main = memberField(row, 'main');
+      if (!remote || document.activeElement !== main) main.checked = p.main;
+      else deferred.add(main);
+      row.querySelector('svg').style.height = ((p.h ?? 160) / 2) + 'px';
     });
+    const n = a.family.length;
+    fill($('people'), a.people, remote, force);
+    $('people').disabled = n > 0;
+    $('add-member').disabled = n >= 8;
+    $('undo-member').disabled = !undoMembers.length;
+    $('minus').disabled = !n && a.people === null;
+    $('plus').disabled = n >= 8;
+    write('family-count', n ? `식구 ${n}명을 함께 살 사람 수에 반영했어요.` : '식구를 한 명씩 더해 주세요.');
+  }
 
-    function newPlan() {
-      const day = 86400000;
-      const first = Math.floor(Date.now() / day) + 60;
-      const weekday = new Date(first * day).getUTCDay();
-      const date = new Date((first + ((8 - weekday) % 7 || 7)) * day).toISOString().slice(0, 10);
-      return {v: 1, size: 1, mode: 'turnkey', base: 'start', date,
-        expand: false, sat: true, sun: true, holiday: true, quiet: false, single: true,
-        spare, extra: [], on: Object.fromEntries(tasks.map(t => [t.k, Boolean(t.on)])),
-        days: {}, from: {}, lead: {}, done: {}};
+  $('add-member').onclick = () => addMember();
+  $('undo-member').onclick = () => {
+    const previous = undoMembers.pop();
+    if (!previous) return;
+    if (!set(previous)) undoMembers.push(previous);
+    $('undo-member').disabled = !undoMembers.length;
+    if ($('undo-member').disabled) ($('add-member').disabled ? $('minus') : $('add-member')).focus();
+  };
+  $('plus').onclick = () => {
+    if (state.a.family.length) addMember(false);
+    else {
+      const n = (state.a.people ?? 0) + 1;
+      if (set({people: n})) {
+        manualPeople = n;
+        fill($('people'), n, false, true);
+      }
     }
-
-    function validPlan(p) {
-      const bool = v => typeof v === 'boolean';
-      const map = (o, test) => object(o) && Object.values(o).every(test);
-      const number = (v, min) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) &&
-        Number.isFinite(Number(v)) && Number(v) >= min;
-      return object(p) && p.v === 1 && integer(p.size) && Boolean(sizes[p.size]) &&
-        ['turnkey', 'direct'].includes(p.mode) && ['start', 'move'].includes(p.base) && date(p.date) &&
-        ['expand', 'sat', 'sun', 'holiday', 'quiet', 'single'].every(k => bool(p[k])) &&
-        number(p.spare, 0) && Array.isArray(p.extra) && p.extra.every(date) &&
-        map(p.on, bool) && map(p.done, bool) && map(p.days, v => number(v, 1)) &&
-        map(p.lead, v => number(v, 0)) && map(p.from, date);
+    hop($('plus'), $('minus'));
+  };
+  $('minus').onclick = () => {
+    const a = state.a;
+    if (a.family.length) {
+      // 마지막 한 명을 빼면 앞서 적은 사람 수로 돌아가지 않고 비운다
+      if (a.family.length === 1 && familyChange([], null)) manualPeople = null;
+      else if (a.family.length > 1) familyChange(a.family.slice(0, -1));
+    } else {
+      const n = a.people > 1 ? a.people - 1 : null;
+      if (set({people: n})) {
+        manualPeople = n;
+        fill($('people'), n, false, true);
+      }
     }
+    hop($('minus'), $('plus'));
+  };
+  numberInput('people', 1, Number.MAX_SAFE_INTEGER, n => {
+    if (!set({people: n})) return false;
+    manualPeople = n;
+    return true;
+  });
 
-    function preparePlan() {
-      let raw, plan;
-      try {
-        raw = localStorage.getItem(planKey);
-        plan = raw === null ? newPlan() : JSON.parse(raw);
-        if (!validPlan(plan)) throw new Error();
-      } catch {
-        write('plan-status', '저장된 일정을 확인하지 못해 그대로 두었습니다. 일정 쪽에서 기록을 확인합니다.');
-        return;
-      }
-      const a = record.a;
-      const changes = [];
-      const linked = new Map();
-      const unmatched = [];
-      const chosenKeys = new Set(IW.start.chosen());
-      for (const w of result.rows) {
-        const sameNode = tasks.filter(t => t.node === w.node);
-        const task = tasks.find(t => t.k === w.k) ||
-          (['pipe', 'heat'].includes(w.k) && tasks.find(t => t.k === 'plumb')) ||
-          (sameNode.length === 1 ? sameNode[0] : null);
-        if (!task) {
-          if (chosenKeys.has(w.k)) unmatched.push(w.t);
-          continue;
-        }
-        linked.set(task.k, Boolean(linked.get(task.k)) || chosenKeys.has(w.k));
-      }
-      for (const task of tasks) {
-        if (!linked.has(task.k)) continue;
-        const on = linked.get(task.k);
-        if (plan.on[task.k] !== on) changes.push(task.t + (on ? ' 넣기' : ' 빼기'));
-        plan.on[task.k] = on;
-      }
-      if (a.start || a.move) {
-        plan.base = a.start ? 'start' : 'move';
-        plan.date = a.start || a.move;
-        changes.push(labels[plan.base] + ' ' + plan.date);
-      }
-      if (a.size) {
-        plan.size = {'10': 0, '20': 0, '30': 1, '40': 2, '50': 3}[a.size];
-        changes.push('집 크기 ' + sizes[plan.size][0]);
-      }
-      if (a.expand === 'plan' && !plan.expand) {
-        plan.expand = true;
-        changes.push('확장이나 벽 철거 넣기');
-      }
-      if (a.way) {
-        plan.mode = a.way === 'turn' ? 'turnkey' : 'direct';
-        changes.push('공사 방식 ' + options.way[a.way]);
-      }
-      const preview = $('preview');
-      preview.replaceChildren();
-      if (raw === null) preview.append(el('p', '저장된 일정이 없어 기본 일정으로 시작합니다.'));
-      if (changes.length) {
-        const ul = el('ul');
-        ul.append(...changes.map(c => el('li', c)));
-        preview.append(ul);
-      } else preview.append(el('p', '바뀌는 공정이 없습니다.'));
-      if (unmatched.length) preview.append(el('p', '일정에서 따로 확인할 공사는 ' + unmatched.join(', ') + '입니다.'));
-      pending = {raw, plan};
-      $('confirm').hidden = false;
-      write('plan-status', '');
-      $('cancel').focus();
+  function dateParts(built, month, day) {
+    if (!month) return '';
+    const days = [31, (built === null || built % 400 === 0 || (built % 4 === 0 && built % 100 !== 0)) ? 29 : 28,
+      31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return month + (day && Number(day) <= days[Number(month) - 1] ? '-' + day : '');
+  }
+
+  function updateDate() {
+    const date = dateParts(state.a.built, $('month').value, $('day').value);
+    if (set({date})) {
+      const [month, day] = date.split('-');
+      $('month').value = month || '';
+      $('day').value = day || '';
     }
+  }
 
-    $('plan').onclick = preparePlan;
-    $('cancel').onclick = () => {
-      pending = null;
-      $('confirm').hidden = true;
-      $('plan').focus();
-    };
-    $('apply').onclick = () => {
-      if (!pending || invalid) return;
-      let message;
-      try {
-        if (localStorage.getItem(planKey) !== pending.raw) {
-          message = '다른 창에서 일정이 바뀌었습니다. 다시 불러와서 확인합니다.';
-        } else {
-          localStorage.setItem(planKey, JSON.stringify(pending.plan));
-          message = '일정에 반영했습니다. 공사 일정에서 날짜와 공정 순서를 확인합니다.';
-        }
-      } catch {
-        message = '일정을 저장하지 못했습니다. 기존 일정은 그대로 두었습니다.';
-      }
-      pending = null;
-      $('confirm').hidden = true;
-      write('plan-status', message);
-      $('plan').focus();
-    };
+  $('month').onchange = updateDate;
+  $('day').onchange = updateDate;
+  numberInput('area', 1, 300, n => set({area: n, size: n === null ? '' : S.bucket(n)}));
+  numberInput('built', 1, year, n => {
+    if (n !== null && Object.values(state.a.last).some(v => knownYear(v) && v < n)) return false;
+    const [month, day] = state.a.date.split('-');
+    return set({built: n, date: dateParts(n, month, day)});
+  });
+  for (const k of parts) {
+    numberInput('last-' + k, 1, year, n => {
+      if (n !== null && state.a.built !== null && n < state.a.built) return false;
+      return set({last: {...state.a.last, [k]: n}});
+    });
+  }
+  for (const k of ['budget', 'spare']) {
+    amountInput(k, n => set({[k]: n}));
+  }
+  for (const k of amounts) {
+    amountInput('money-' + k, n => {
+      const money = {...state.a.money};
+      if (n === null) delete money[k];
+      else money[k] = n;
+      return set({money});
+    });
+  }
 
-    const headings = ['구분', '항목', '우리 집 조건과 고른 내용', '물어볼 것'];
-    function summary() {
-      clearCopy();
-      const a = record.a;
-      const rows = [];
-      const line = values => values.filter(Boolean).join(', ') || '상담 때 확인합니다.';
-      const names = (k, values = list(a[k])) => values.map(v => options[k][v]).filter(Boolean).join(', ');
-      const personal = $('with-family').checked;
-      const has = personal ? a.has : a.has.filter(k => !['baby', 'child', 'senior'].includes(k));
-      rows.push(['가족', '함께 살 사람과 생활', line([a.people ? a.people + '명' : '', names('has', has), names('stay')]),
-        '생활 동선과 안전을 위해 바꿀 곳이 있습니까?']);
-      if (personal && a.family.length) {
-        const members = a.family.map((p, i) => {
-          const info = [options.age[p.age], options.sex[p.sex], p.h === null ? '' : p.h + 'cm',
-            p.main ? '주방을 주로 사용' : ''].filter(Boolean);
-          return `식구 ${i + 1} ${info.join(' ') || '정보 없음'}`;
-        });
-        rows.push(['가족', '식구별 조건', members.join(', '), '조리대와 수납장 높이를 어떻게 맞춥니까?']);
-      }
-      rows.push(['집', '집 상태', line([a.built ? a.built + '년 준공' : '', names('size'), names('expand'), names('spot')]),
-        a.expand === 'plan' ? '확장 허가와 단열 공사는 어디까지 포함됩니까?' : '현장에서 먼저 점검할 곳은 어디입니까?']);
-      const history = parts.filter(k => validYear(a.last[k]) || a.last[k] === false)
-        .map(k => last[k] + (a.last[k] === false ? ' 공사한 적 없음' : ' ' + a.last[k] + '년'));
-      if (history.length) rows.push(['집', '최근 공사', history.join(', '), '다시 쓰거나 보수할 수 있는 곳은 어디입니까?']);
-      rows.push(['일정', '희망 날짜', line([a.start ? '착공 ' + a.start : '', a.move ? '입주 ' + a.move : '']),
-        '공사를 마치는 날과 입주할 수 있는 날은 언제입니까?']);
-      rows.push(['공사 범위', '공사 방식', names('way') || '미정', '업체와 집주인이 각각 맡을 일은 무엇입니까?']);
-      const included = new Map();
-      const keys = new Set(IW.start.chosen());
-      for (const w of result.rows) {
-        if (!keys.has(w.k)) continue;
-        if (!included.has(w.group)) included.set(w.group, []);
-        included.get(w.group).push(w.t);
-      }
-      if (!included.size) rows.push(['공사 범위', '진행할 공사', '고른 공사가 없습니다.', '꼭 필요한 공사가 있습니까?']);
-      for (const [group, items] of included) {
-        rows.push(['공사 범위', group, items.join(', '), '견적에 포함되는 일과 추가 비용은 무엇입니까?']);
-      }
-      rows.push(['중요한 것', '우선순위', line(a.value.map((k, i) => `${i + 1}순위 ${options.value[k]}`)),
-        '우선순위를 지키려면 무엇을 먼저 정해야 합니까?']);
-      if ($('with-budget').checked && a.budget !== null) {
-        rows.push(['예산', '희망 예산', a.budget.toLocaleString('ko-KR') + '만원',
-          '자재비와 인건비, 추가 비용을 나누어 받을 수 있습니까?']);
-      }
-      let missed = false;
-      for (const provider of IW.brief) {
-        try {
-          const extra = provider();
-          if (!Array.isArray(extra)) throw new Error();
-          for (const row of extra) {
-            if (!Array.isArray(row) || row.length !== 4 || !row.every(v => typeof v === 'string' || Number.isFinite(v))) {
-              missed = true;
-              continue;
-            }
-            rows.push(row.map(String));
-          }
-        } catch { missed = true; }
-      }
-      const table = el('table');
-      table.className = 's-brief-table';
-      table.append(el('caption', '우리 집 공사 상담 요약'));
-      const head = table.createTHead().insertRow();
-      for (const title of headings) {
-        const th = el('th', title);
-        th.scope = 'col';
-        head.append(th);
-      }
-      const body = table.createTBody();
-      for (const row of rows) {
-        const tr = body.insertRow();
-        row.forEach((text, i) => {
-          const td = tr.insertCell();
-          td.dataset.l = headings[i];
-          td.textContent = text;
-        });
-      }
-      $('text').replaceChildren(table);
-      briefText = [headings, ...rows].map(row => row.map(v => v.replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
-      if (missed) write('copy-status', '다른 도구의 일부 내용을 불러오지 못했습니다. 표를 확인합니다.');
-    }
+  function putAmount(k, n) {
+    if (set({[k]: n})) fill($(k), n === null ? '' : fmt(n), false, true);
+  }
 
-    function resetShare() {
-      $('with-budget').checked = false;
-      $('with-family').checked = false;
-      $('brief').hidden = true;
-      $('text').replaceChildren();
-      briefText = '';
-      clearCopy();
-    }
-    $('make').onclick = () => {
-      summary();
-      $('brief').hidden = false;
-      $('text').focus();
-    };
-    for (const k of ['with-budget', 'with-family']) {
-      $(k).onchange = () => {
-        if (!$('brief').hidden) summary();
-        else clearCopy();
-      };
-    }
-    $('copy').onclick = async () => {
-      const version = briefVersion;
-      const text = briefText;
-      const html = $('text').querySelector('table').outerHTML;
-      $('plain').hidden = true;
-      try {
-        const item = new ClipboardItem({
-          'text/html': new Blob([html], {type: 'text/html'}),
-          'text/plain': new Blob([text], {type: 'text/plain'})
-        });
-        await navigator.clipboard.write([item]);
-        if (version === briefVersion) write('copy-status', '요약표를 복사했습니다.');
-        return;
-      } catch {}
-      if (version !== briefVersion) return;
-      try {
-        await navigator.clipboard.writeText(text);
-        if (version === briefVersion) write('copy-status', '칸을 탭으로 나누어 복사했습니다.');
-      } catch {
-        if (version !== briefVersion) return;
-        $('plain').value = text;
-        $('plain').hidden = false;
-        $('plain').focus();
-        $('plain').select();
-        write('copy-status', '자동으로 복사하지 못했습니다. 아래에서 선택한 글을 직접 복사합니다.');
-      }
-    };
-    $('print').onclick = () => {
-      const paper = el('div');
-      paper.id = 's-paper';
-      paper.append($('text').querySelector('table').cloneNode(true));
-      document.body.append(paper);
-      document.body.classList.add('s-print');
-      const clean = () => {
-        document.body.classList.remove('s-print');
-        paper.remove();
-        window.removeEventListener('afterprint', clean);
-      };
-      window.addEventListener('afterprint', clean);
-      try { window.print(); }
-      catch {
-        clean();
-        write('copy-status', '인쇄 창을 열지 못했습니다. 브라우저의 인쇄 설정을 확인합니다.');
-      }
-    };
-
-    $('export').onclick = () => IW.save('iw-start.json', JSON.stringify(record, null, 2), 'application/json');
-    $('import').onchange = async event => {
-      const file = event.target.files[0];
-      event.target.value = '';
-      if (!file) return;
-      try {
-        const {saved} = load(await file.text());
-        replace(saved.a, '기록을 불러왔습니다. 이전 기록으로 되돌릴 수 있습니다.');
-      } catch {
-        write('record-status', '파일 형식이나 입력값을 확인합니다. 원래 기록은 그대로 두었습니다.');
-      }
-    };
-    $('reset').onclick = () => {
-      if (JSON.stringify(record.a) === JSON.stringify(empty())) return; // 두 번 눌러도 되돌릴 기록을 지키려고 이미 빈 조사는 그대로 둔다
-      replace(empty(), '조사 내용을 비웠습니다. 이전 기록으로 되돌릴 수 있습니다.');
-    };
-    $('undo').onclick = () => {
-      if (undo) replace(undo, '이전 기록으로 되돌렸습니다.', false);
+  for (const n of [500, 1000]) {
+    $('add-' + n).onclick = () => putAmount('budget', (state.a.budget ?? 0) + n);
+  }
+  $('clear-budget').onclick = () => putAmount('budget', null);
+  for (const pct of [10, 15]) {
+    $('spare-' + pct).onclick = () => {
+      if (state.a.budget !== null) putAmount('spare', Math.round(state.a.budget * pct / 100));
     };
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  for (const k of ['start', 'move']) {
+    const input = $(k);
+    let clearing = false;
+    input.addEventListener('input', () => {
+      deferred.delete(input);
+      if (input.value || input.validity.badInput) clearing = false;
+    });
+    input.addEventListener('change', () => {
+      if (input.value && input.validity.valid) {
+        clearing = false;
+        set({[k]: input.value});
+      } else if (!input.value && !input.validity.badInput) {
+        if (document.activeElement === input) clearing = true;
+        else set({[k]: ''});
+      }
+    });
+    input.addEventListener('blur', () => {
+      if (clearing && !input.value && !input.validity.badInput) set({[k]: ''});
+      clearing = false;
+      input.value = state.a[k];
+    });
+  }
+
+  function selected(input, a) {
+    const k = input.dataset.choice;
+    const v = input.value;
+    if (k === 'mbti') return a.mbti[Number(input.dataset.axis)] === v;
+    if (k === 'visit') return a.visit[input.dataset.question] === v;
+    if (k === 'last') return own(a.last, v) && a.last[v] !== false;
+    if (Array.isArray(a[k])) return a[k].includes(v);
+    return a[k] === v;
+  }
+
+  function choose(input, on) {
+    const a = state.a;
+    const k = input.dataset.choice;
+    const v = input.value;
+    let patch;
+    if (k === 'mbti') {
+      const letters = [...(a.mbti || '----')];
+      letters[Number(input.dataset.axis)] = on ? v : '-';
+      const mbti = letters.join('');
+      patch = {mbti: mbti === '----' ? '' : mbti};
+    } else if (k === 'visit') {
+      visitFocus = input.dataset.question;
+      const visit = {...a.visit};
+      if (on) visit[visitFocus] = v;
+      else delete visit[visitFocus];
+      patch = {visit};
+    } else if (k === 'last') {
+      const last = {...a.last};
+      if (on) last[v] = null;
+      else delete last[v];
+      patch = {last};
+      if (a.fixed === 'all' && !on) patch.fixed = 'part';
+      if (!on) {
+        error($('last-' + v), '');
+        fill($('last-' + v), '', false, true);
+      }
+    } else if (k === 'fixed') {
+      const fixed = on ? v : '';
+      let last = {};
+      if (fixed === 'none') last = Object.fromEntries(parts.map(p => [p, false]));
+      if (fixed === 'all') {
+        last = Object.fromEntries(parts.map(p => [p, knownYear(a.last[p]) ? a.last[p] : null]));
+      }
+      if (fixed === 'part') {
+        last = Object.fromEntries(Object.entries(a.last).filter(([, value]) => value !== false));
+      }
+      patch = {fixed, last};
+      for (const p of parts) error($('last-' + p), '');
+    } else if (k === 'size') {
+      patch = {size: on ? v : '', area: null};
+      fill($('area'), '', false, true);
+    } else if (k === 'type') {
+      const type = on ? v : '';
+      patch = {type, plan: ['apt', 'mixed'].includes(type) ? a.plan : ''};
+    } else if (Array.isArray(a[k])) {
+      let values = a[k].filter(item => item !== v);
+      if (on) values.push(v);
+      if (k === 'sick' && on) values = v === 'none' ? ['none'] : values.filter(item => item !== 'none');
+      patch = {[k]: values};
+    } else {
+      patch = {[k]: on ? v : ''};
+    }
+    if (!set(patch)) renderChoices(false);
+  }
+
+  for (const input of choices) {
+    if (input.type === 'radio') {
+      // 고른 카드를 다시 누르면 풀리는 동작을 키보드에서도 같게 한다
+      input.addEventListener('keydown', event => {
+        if (event.key !== ' ' || !selected(input, state.a)) return;
+        event.preventDefault();
+        choose(input, false);
+        input.checked = selected(input, state.a);
+      });
+      input.addEventListener('click', () => {
+        const on = !selected(input, state.a);
+        choose(input, on);
+        input.checked = selected(input, state.a);
+      });
+      input.addEventListener('change', () => {
+        if (input.checked && !selected(input, state.a)) choose(input, true);
+      });
+    } else {
+      input.addEventListener('change', () => choose(input, input.checked));
+    }
+  }
+
+  for (const button of all('[data-type]', document.getElementById('who'))) {
+    button.onclick = () => set({mbti: state.a.mbti === button.dataset.type ? '' : button.dataset.type});
+  }
+
+  for (const field of all('#visit fieldset[data-question]')) {
+    field.addEventListener('focusin', () => {
+      visitFocus = field.dataset.question;
+      paintVisit();
+    });
+  }
+
+  root.addEventListener('focusout', event => {
+    const input = event.target;
+    if (!deferred.has(input)) return;
+    deferred.delete(input);
+    requestAnimationFrame(() => {
+      if (document.activeElement !== input && !invalid.has(input)) renderFields(false, false);
+    });
+  });
+
+  function renderChoices(remote) {
+    const a = state.a;
+    for (const input of choices) {
+      const on = selected(input, a);
+      if (remote && document.activeElement === input && input.checked !== on) {
+        deferred.add(input);
+        continue;
+      }
+      input.checked = on;
+      if (input.dataset.choice === 'value') {
+        const badge = input.parentElement.querySelector('.st-rank');
+        const n = a.value.indexOf(input.value) + 1;
+        const text = n ? String(n) : '';
+        if (badge.textContent !== text) {
+          badge.classList.remove('st-first');
+          badge.textContent = text;
+          if (n && n <= 3) {
+            void badge.offsetWidth;
+            badge.classList.add('st-first');
+          }
+        }
+        input.setAttribute('aria-label', data.options.value[input.value] + (n ? ` ${n}순위` : ''));
+      }
+    }
+    for (const button of all('[data-type]', document.getElementById('who'))) {
+      button.setAttribute('aria-pressed', String(a.mbti === button.dataset.type));
+    }
+  }
+
+  function renderFields(remote = false, force = false) {
+    const a = state.a;
+    renderChoices(remote && !force);
+    renderFamily(remote, force);
+    for (const k of ['area', 'built', 'start', 'move']) fill($(k), a[k], remote, force);
+    $('built').max = String(year);
+    $('field-plan').hidden = !['apt', 'mixed'].includes(a.type);
+    const [month, day] = a.date.split('-');
+    fill($('month'), month, remote, force);
+    fill($('day'), day, remote, force);
+    $('day').disabled = !month;
+    for (const option of $('day').options) {
+      if (!option.value) continue;
+      option.disabled = Boolean(month) && !dateParts(a.built, month, option.value).includes('-');
+    }
+    const age = year - a.built;
+    write('age-tag', a.built === null ? '' : age >= 20 ? '20년 이상 구축' : age >= 10 ? '10년 이상' : '10년 미만');
+    $('history').hidden = !['all', 'part'].includes(a.fixed);
+    let repaired = 0;
+    for (const k of parts) {
+      const on = own(a.last, k) && a.last[k] !== false;
+      if (on) repaired++;
+      $('year-' + k).hidden = !on;
+      const input = $('last-' + k);
+      input.min = String(a.built ?? 1);
+      input.max = String(year);
+      fill(input, knownYear(a.last[k]) ? a.last[k] : '', remote, force);
+    }
+    $('year-detail').hidden = !repaired;
+    for (const k of ['budget', 'spare']) fill($(k), a[k] === null ? '' : fmt(a[k]), remote, force);
+    for (const k of amounts) {
+      fill($('money-' + k), own(a.money, k) ? fmt(a.money[k]) : '', remote, force);
+    }
+    for (const pct of [10, 15]) $('spare-' + pct).disabled = a.budget === null;
+    if (a.budget !== null) {
+      budgetWarned = false;
+      $('budget-warning').hidden = true;
+    }
+  }
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const ink = 'var(--ink)';
+  const lineColor = 'var(--line-strong)';
+  const paper = 'var(--paper)';
+  const accent = 'var(--a)';
+  const warm = 'var(--warm)';
+  const face = 'var(--ink0)';
+  const color = k => `var(--${k})`;
+
+  function svg(parent, tag, attrs = {}, text) {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (text !== undefined) node.textContent = String(text);
+    parent.append(node);
+    return node;
+  }
+
+  function plot(k, height = 260) {
+    const node = $('plot-' + k);
+    node.replaceChildren();
+    node.setAttribute('viewBox', `0 0 360 ${height}`);
+    return node;
+  }
+
+  function rect(p, x, y, width, height, fill, attrs = {}) {
+    return svg(p, 'rect', {x, y, width, height, fill, ...attrs});
+  }
+
+  function path(p, d, stroke = ink, width = 2, attrs = {}) {
+    return svg(p, 'path', {d, fill: 'none', stroke, 'stroke-width': width,
+      'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...attrs});
+  }
+
+  function circle(p, cx, cy, r, fill, attrs = {}) {
+    return svg(p, 'circle', {cx, cy, r, fill, ...attrs});
+  }
+
+  function label(p, x, y, text, cls = '', anchor = 'middle') {
+    return svg(p, 'text', {x, y, class: cls, 'text-anchor': anchor}, text);
+  }
+
+  function dimension(p, x1, x2, y, text) {
+    path(p, `M${x1} ${y - 5}v10m0 -5H${x2}m0 -5v10`, ink, 1.5);
+    label(p, (x1 + x2) / 2, y - 8, text, 'eg');
+  }
+
+  function paintWho() {
+    const a = state.a;
+    const p = $('plot-who');
+    if (!p.children.length) {
+      p.setAttribute('viewBox', '0 0 360 222');
+      axes.forEach((pair, i) => {
+        const y = 30 + i * 53;
+        rect(p, 42, y - 4, 276, 8, color('line-soft'), {rx: 4});
+        for (const x of [42, 111, 180, 249, 318]) {
+          path(p, `M${x} ${y - 6}v12`, lineColor, 1.5);
+        }
+        label(p, 18, y + 6, pair[0], 'strong');
+        label(p, 342, y + 6, pair[1], 'strong');
+        circle(p, 180, y, 9, paper, {stroke: ink, 'stroke-width': 2, class: 'st-axis-dot'});
+      });
+    }
+    all('.st-axis-dot', p).forEach((dot, i) => {
+      const index = axes[i].indexOf(a.mbti[i] || '-');
+      dot.style.transform = `translateX(${index < 0 ? 0 : index === 0 ? -138 : 138}px)`;
+      dot.setAttribute('fill', index < 0 ? paper : accent);
+      dot.setAttribute('stroke', index < 0 ? ink : accent);
+    });
+    write('mbti', a.mbti);
+    const tools = {J: ['공사 일정', 'plan.html'], P: ['자재 비교', 'pick-material.html'],
+      S: ['실측표', 'measure.html'], N: ['삶에 맞게 공간을 푸는 법', 'living.html']};
+    const names = [tools[a.mbti[3]], tools[a.mbti[1]]].filter(Boolean);
+    const links = names.map(([title, href]) => {
+      const a = el('a', title);
+      a.href = href;
+      return a;
+    });
+    $('tool-tip').replaceChildren(...(links.length ? links.flatMap((a, i) => i ? [' · ', a] : [a]) :
+      ['평소에 가까운 쪽을 고르면 어울리는 도구를 알려 드려요.']));
+    p.setAttribute('aria-label', a.mbti ? '고른 성향 ' + a.mbti : '아직 고르지 않은 네 가지 성향');
+  }
+
+  function paintFamily() {
+    const a = state.a;
+    const p = plot('family', 266);
+    const n = Math.min(8, a.family.length || a.people || 1);
+    const width = 248 / n;
+    const base = 228;
+    const scale = .88;
+    path(p, `M49 25V${base}H310`, ink, 1.5);
+    label(p, 24, 18, 'cm');
+    for (const h of [0, 50, 100, 150, 200]) {
+      const y = base - h * scale;
+      path(p, `M44 ${y}H309`, lineColor, 1, {'stroke-dasharray': '3 5'});
+      label(p, 39, y + 5, h, '', 'end');
+    }
+    const heights = [];
+    let tallest = 0;
+    let known = false;
+    for (let i = 0; i < n; i++) {
+      const person = a.family[i];
+      const h = person?.h ?? 160;
+      const example = person?.h == null;
+      const x = 56 + width * (i + .5);
+      const height = h * scale;
+      const w = Math.min(width * .87, height * .39);
+      const figure = $('member-template').content.querySelector('svg').cloneNode(true);
+      figure.setAttribute('x', x - w / 2);
+      figure.setAttribute('y', base - height);
+      figure.setAttribute('width', w);
+      figure.setAttribute('height', height);
+      figure.setAttribute('preserveAspectRatio', 'none');
+      figure.setAttribute('fill', example ? 'none' : color('b2'));
+      figure.setAttribute('stroke', example ? ink : face);
+      figure.setAttribute('stroke-width', '2');
+      if (example) figure.setAttribute('stroke-dasharray', '5 4');
+      p.append(figure);
+      if (n <= 5) label(p, x, base - height - 5, h, example ? 'eg' : 'strong');
+      if (!example) {
+        known = true;
+        tallest = Math.max(tallest, h);
+        heights.push(`식구 ${i + 1} ${h}cm`);
+      }
+      if (person?.main) circle(p, x, base + 12, 4, ink);
+    }
+    const h = known ? tallest : 160;
+    const top = base - h * scale;
+    path(p, `M313 ${top}h10m-5 0V${base}m-5 0h10`, ink, 1.5);
+    const middle = (top + base) / 2;
+    const text = label(p, 343, middle, `${fmt(h * 10)} mm`, known ? '' : 'eg');
+    text.setAttribute('transform', `rotate(-90 343 ${middle})`);
+    write('heights', heights.length ? heights.join(' · ') :
+      a.people ? `함께 살 사람 ${a.people}명` : '사람 수와 키를 적으면 그림이 달라져요.');
+    p.setAttribute('aria-label', heights.join(', ') || '키 160cm인 식구의 예시');
+  }
+
+  function paintHome() {
+    const a = state.a;
+    const p = plot('home', 250);
+    const plan = a.plan || 'unsure';
+    const plans = {
+      flat: '판상형은 방과 거실이 한 방향으로 나란한 집이에요.',
+      tower: '타워형은 가운데 승강기를 두고 두 방향으로 꺾인 집이에요.',
+      mix: '복합형은 판상형과 타워형을 섞은 집이에요.',
+      unsure: '집 구조를 고르면 방과 거실의 배치를 그림으로 보여 드려요.',
+    };
+    const outline = {
+      flat: 'M30 36H330V210H30Z',
+      tower: 'M44 31H218V88H316V215H145V155H44Z',
+      mix: 'M30 34H240V78H330V211H30Z',
+      unsure: 'M30 36H330V210H30Z',
+    };
+    const walls = {
+      flat: 'M30 112H104M126 112H227M249 112H330M112 112V210M240 112V210M159 36V88M210 36V88',
+      tower: 'M44 91H120M145 91H218M145 91V155M218 88V135M218 157V215M245 144H316',
+      mix: 'M30 109H99M123 109H225M247 109H330M111 109V211M238 109V211M154 34V83M202 34V83',
+      unsure: 'M30 112H104M126 112H227M249 112H330M112 112V210M240 112V210',
+    };
+    svg(p, 'path', {d: outline[plan], fill: color('p1'), stroke: face, 'stroke-width': 5,
+      'stroke-linejoin': 'round', ...(plan === 'unsure' ? {'stroke-dasharray': '8 6'} : {})});
+    if (plan === 'tower') {
+      rect(p, 147, 93, 68, 61, color('s2'));
+      path(p, 'M149 95L213 152M213 95L149 152', face, 1.5);
+      rect(p, 148, 157, 67, 55, color('r1'));
+      label(p, 91, 68, '방', 'on-face');
+      label(p, 268, 188, '거실', 'on-face');
+      label(p, 181, 186, '방', 'on-face');
+      path(p, 'M49 31H118M316 163V204', color('b3'), 7);
+    } else {
+      rect(p, 115, 115, 122, 92, color('r1'));
+      rect(p, 34, 40, 73, 67, color('s1'));
+      label(p, 71, 165, '방', 'on-face');
+      label(p, 176, 165, '거실', 'on-face strong');
+      label(p, 284, 165, '방', 'on-face');
+      label(p, 71, 79, '주방', 'on-face');
+      path(p, 'M45 210H95M132 210H219M259 210H315', color('b3'), 7);
+    }
+    path(p, walls[plan], face, 3);
+    dimension(p, ...(plan === 'tower' ? [218, 316] : [112, 240]), 239, '3,600 mm');
+    const area = a.area !== null ? `${a.area}평 · ${(a.area * 3.3).toFixed(1)}㎡` :
+      a.size ? data.options.size[a.size] : '';
+    write('area-label', [data.options.type[a.type], area].filter(Boolean).join(' · '));
+    write('plan-help', ['apt', 'mixed'].includes(a.type) ? plans[plan] :
+      a.type ? `${data.options.type[a.type]}의 평면 예시예요.` : '주거 형태와 공급면적을 알려 주세요.');
+    p.setAttribute('aria-label', [data.options.plan[a.plan], area, '평면 예시'].filter(Boolean).join(' '));
+  }
+
+  function paintPlace() {
+    const a = state.a;
+    const p = plot('place', 274);
+    const chosen = a.spot.includes('top') ? 0 : a.spot.includes('piloti') ? 4 :
+      ({high: 0, mid: 2, low: 4}[a.floor] ?? -1);
+    const target = chosen < 0 ? 2 : chosen;
+    const y = 45 + target * 33;
+    const piloti = a.spot.includes('piloti');
+    const base = piloti ? 197 : 231;  // 필로티가 아니면 벽이 땅까지 내려온다
+    path(p, 'M15 232H345', ink, 2);
+    rect(p, 169, 27, 153, base - 27, color('p2'), {stroke: face, 'stroke-width': 2});
+    svg(p, 'path', {d: `M322 27L341 17V${base - 10}L322 ${base}Z`, fill: color('p3'),
+      stroke: a.spot.includes('end') ? accent : face, 'stroke-width': a.spot.includes('end') ? 5 : 2});
+    svg(p, 'path', {d: 'M169 27L188 17H341L322 27Z', fill: color('p1'),
+      stroke: a.spot.includes('top') ? accent : face, 'stroke-width': a.spot.includes('top') ? 5 : 2});
+    for (let i = 0; i < 5; i++) {
+      const top = 31 + i * 33;
+      if (chosen === i) rect(p, 172, top, 147, 30, color('b1'), {stroke: face, 'stroke-width': 2});
+      for (let j = 0; j < 3; j++) {
+        const x = 181 + j * 47;
+        rect(p, x, top + 6, 32, 18, color('gl'), {stroke: face, 'stroke-width': 1.5});
+        path(p, `M${x + 16} ${top + 6}v18`, face, 1);
+      }
+      path(p, `M170 ${top + 30}H321`, face, 1);
+    }
+    if (piloti) {
+      for (const x of [179, 236, 294]) rect(p, x, 197, 15, 34, color('c2'), {stroke: accent, 'stroke-width': 4});
+    } else rect(p, 230, 203, 30, 28, color('c2'), {stroke: face, 'stroke-width': 1.5});
+    if (chosen >= 0) {
+      const at = chosen === 4 ? y - 13 : y;  // 맨 아래층은 사다리와 겹치지 않게 올린다
+      path(p, `M153 ${at - 6}l7 6-7 6`, ink, 3);
+      label(p, 144, at + 5, a.spot.includes('top') ? '맨 위층' :
+        a.spot.includes('piloti') ? '필로티 위' : data.options.floor[a.floor], 'strong', 'end');
+    }
+    rect(p, 24, 202, 87, 20, color('b2'), {stroke: face, 'stroke-width': 2, rx: 3});
+    svg(p, 'path', {d: 'M22 202V182H52L65 202Z', fill: color('p2'), stroke: face, 'stroke-width': 2});
+    for (const x of [40, 92]) circle(p, x, 224, 8, color('s3'), {stroke: face, 'stroke-width': 2});
+    const x1 = 79, y1 = 201;
+    // 막힌 표시는 층 이름과 겹치지 않는 자리에 둔다
+    const [x2, y2] = a.ladder !== 'no' ? [178, y] : chosen === 4 ? [112, 185] : [136, 154];
+    const angle = Math.round(Math.atan2(y1 - y2, x2 - x1) * 180 / Math.PI);
+    const ladder = svg(p, 'g', {transform: `translate(${x1} ${y1}) rotate(${-angle})`});
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    const style = a.ladder === 'yes' ? {} : {'stroke-dasharray': '5 4'};
+    path(ladder, `M0 -4H${length}M0 4H${length}`, ink, 2, style);
+    for (let x = 7; x < length; x += 10) path(ladder, `M${x} -4v8`, ink, 1.5);
+    if (a.ladder === 'no') {
+      path(p, `M${x2 - 8} ${y2 - 8}l16 16m0 -16l-16 16`, warm, 5);
+    }
+    label(p, 52, 157, `${angle}°`, 'eg');
+    path(p, 'M181 242v10m0 -5H213m0 -5v10', ink, 1.5);
+    label(p, 222, 252, '창 폭 1,800 mm', 'eg', 'start');
+    const notes = [data.options.floor[a.floor], ...a.spot.map(k => data.options.spot[k]),
+      a.ladder ? '사다리차 ' + data.options.ladder[a.ladder] : '', data.options.expand[a.expand]].filter(Boolean);
+    write('place-note', notes.join(' · ') || '층과 위치를 고르면 건물에 표시해요.');
+    p.setAttribute('aria-label', notes.join(', ') || '건물과 사다리차의 예시');
+  }
+
+  const care = {
+    mold: '외벽과 창가의 온도와 습도를 먼저 재요',
+    dew: '외벽과 창가의 온도와 습도를 먼저 재요',
+    leak: '물이 새는 곳을 찾기 전에는 마감을 덮지 않아요',
+    rust: '수도관 교체 기록을 확인해요',
+    crack: '금의 폭과 길이를 재고 사진을 남겨요',
+    draft: '창틀 둘레의 틈을 확인해요',
+    power: '자격 있는 전기 업체에 점검을 맡겨요',
+    noise: '관리사무소에 배관 점검을 요청해요',
+  };
+
+  function paintSick() {
+    const sick = state.a.sick;
+    for (const mark of all('[data-mark]')) mark.hidden = !sick.includes(mark.dataset.mark);
+    const messages = [...new Set(sick.map(k => care[k]).filter(Boolean))];
+    $('care').replaceChildren(...messages.map(message => el('li', message)));
+    write('sick-note', sick.length ? sick.map(k => data.options.sick[k]).join(' · ') :
+      '불편한 곳을 고르면 그림에 표시해요.');
+  }
+
+  function paintFixed() {
+    const a = state.a;
+    const p = plot('fixed', 314);
+    const dates = Object.values(a.last).filter(knownYear);
+    // 준공 연도를 모르면 가장 이른 수리가 준공 선에 겹치지 않게 몇 해 앞에서 시작한다
+    const first = a.built ?? (dates.length ? Math.min(...dates) - 3 : null);
+    const x1 = 109, x2 = 264;
+    label(p, x1, 18, a.built ? `${a.built}년` : '준공 해 모름');
+    label(p, x2, 18, `${year}년`);
+    label(p, 185, 43, '수리');
+    path(p, `M${x1} 50V297M${x2} 50V297`, lineColor, 1, {'stroke-dasharray': '4 4'});
+    parts.forEach((k, i) => {
+      const y = 64 + i * 28;
+      const v = a.last[k];
+      label(p, 2, y + 5, data.last[k], '', 'start');
+      path(p, `M${x1} ${y}H${x2}`, lineColor, 2);
+      circle(p, x1, y, 3, ink);
+      if (knownYear(v)) {
+        const x = first === year ? x2 : x1 + (x2 - x1) * (v - first) / (year - first);
+        path(p, `M${x} ${y}H${x2}`, ink, 4);
+        circle(p, x, y, 6, paper, {stroke: ink, 'stroke-width': 3});
+        label(p, 354, y + 5, `${year - v}년`, 'strong', 'end');
+      } else if (v === null) {
+        circle(p, 185, y, 6, paper, {stroke: ink, 'stroke-width': 2, 'stroke-dasharray': '3 2'});
+        label(p, 354, y + 5, '해 모름', '', 'end');
+      } else if (v === false) {
+        label(p, 354, y + 5, '수리 전', '', 'end');
+      }
+    });
+    write('history-note', a.built ? `준공한 지 ${year - a.built}년이 지났어요. 숫자는 수리한 뒤 흐른 햇수예요.` :
+      '준공 연도와 수리한 해를 적으면 지난 햇수를 표시해요.');
+    p.setAttribute('aria-label', parts.filter(k => knownYear(a.last[k]))
+      .map(k => `${data.last[k]} 수리 후 ${year - a.last[k]}년`).join(', ') || '부위별 수리 기록');
+  }
+
+  function paintMoney() {
+    const a = state.a;
+    const m = S.money(a);
+    const p = plot('money', 192);
+    const total = a.budget;
+    const used = m.used;
+    const over = total !== null && used > total;
+    const max = Math.max(total ?? 0, used, 1);
+    const w = 230;
+    const colors = ['b1', 'r1', 's2', 'b2', 'r2', 's3', 'p2', 'c2'];
+    label(p, 12, 22, '전체 예산', 'strong', 'start');
+    label(p, 304, 22, '예비비', 'strong');
+    rect(p, 12, 37, w, 91, paper, {rx: 4, stroke: lineColor, 'stroke-width': 1.5});
+    let x = 12;
+    const entries = m.items.filter(item => item.v > 0);
+    for (const item of entries) {
+      const width = w * item.v / max;
+      const index = amounts.indexOf(item.k);
+      rect(p, x, 38, width, 89, color(colors[index < 0 ? 0 : index]), {stroke: face, 'stroke-width': 1});
+      if (width >= 50) {
+        const pct = total ? Math.round(item.v / total * 100) : null;
+        label(p, x + width / 2, 88, pct === null ? data.money[item.k] : `${pct}%`, 'on-face strong');
+      }
+      x += width;
+    }
+    if (total !== null) {
+      const boundary = 12 + w * total / max;
+      path(p, `M${boundary} 32V134`, over ? warm : ink, 3);
+      if (over) {
+        for (let x = boundary + 3; x < 241; x += 8) {
+          path(p, `M${x} 42v80`, warm, 1.5);
+        }
+      }
+    }
+    rect(p, 273, 37, 62, 91, paper, {rx: 4, stroke: lineColor, 'stroke-width': 1.5});
+    if (a.spare !== null && a.spare > 0) {
+      const height = 89 * a.spare / Math.max(a.spare, total ?? 0, 1);
+      rect(p, 274, 127 - height, 60, height, color('b2'), {stroke: face, 'stroke-width': 1});
+    }
+    label(p, 12, 155, total === null ? '예산 미정' : S.won(total), 'strong', 'start');
+    label(p, 12, 181, `나눈 금액 ${S.won(used)}`, '', 'start');
+    $('money-items').replaceChildren(...entries.map(item => {
+      const row = el('div');
+      const pct = total ? ` · ${Math.round(item.v / total * 100)}%` : '';
+      row.append(el('span', data.money[item.k]), el('b', S.won(item.v) + pct));
+      return row;
+    }));
+    $('money-left').classList.toggle('st-warn', over);
+    write('money-left', total === null ? '전체 예산을 적어 주세요.' :
+      over ? `예산보다 ${S.won(used - total)} 초과` : `남은 금액 ${S.won(total - used)}`);
+    write('money-spare', a.spare === null ? '예비비는 전체 예산과 따로 적어요.' : `별도 예비비 ${S.won(a.spare)}`);
+    p.setAttribute('aria-label', `${$('money-left').textContent} ${$('money-spare').textContent}`);
+  }
+
+  function paintValue() {
+    const values = state.a.value;
+    const p = plot('value', 255);
+    const order = [1, 0, 2];
+    const heights = [91, 62, 40];
+    order.forEach((rank, i) => {
+      const x = 15 + i * 110;
+      const h = heights[rank];
+      const y = 225 - h;
+      rect(p, x, y, 110, h, color(['b2', 's2', 'r1'][rank]), {stroke: face, 'stroke-width': 1.5});
+      label(p, x + 55, y + 27, rank + 1, 'on-face strong');
+      const k = values[rank];
+      if (!k) return;
+      const input = choices.find(node => node.dataset.choice === 'value' && node.value === k);
+      const art = input?.parentElement.querySelector('svg');
+      if (art) {
+        const clone = art.cloneNode(true);
+        clone.setAttribute('x', x + 7);
+        clone.setAttribute('y', y - 101);
+        clone.setAttribute('width', 96);
+        clone.setAttribute('height', 72);
+        clone.setAttribute('aria-hidden', 'true');
+        clone.classList.add('st-podium-art');
+        p.append(clone);
+      }
+      label(p, x + 55, y - 9, data.options.value[k], 'strong');
+    });
+    path(p, 'M10 226H350', ink, 2);
+    const text = values.map((k, i) => `${i + 1}순위 ${data.options.value[k]}`).join(' · ');
+    write('order', text || '먼저 고른 세 가지가 단상에 올라가요.');
+    p.setAttribute('aria-label', text || '아직 고르지 않은 우선순위');
+  }
+
+  function paintVisit() {
+    for (const art of all('[data-visit-art]')) art.hidden = art.dataset.visitArt !== visitFocus;
+  }
+
+  const painters = {
+    who: paintWho, family: paintFamily, home: paintHome, place: paintPlace, sick: paintSick,
+    fixed: paintFixed, money: paintMoney, value: paintValue, visit: paintVisit,
+  };
+
+  function topic(step) {
+    return ['home', 'place', 'sick'].includes(step) ? 'home' : step;
+  }
+
+  function renderProgress() {
+    for (const button of progress) {
+      const k = button.dataset.go;
+      const active = topic(current) === k;
+      const answered = steps.some(step => topic(step) === k && S.answered(state.a, step));
+      const name = button.querySelector('.st-dot-name').textContent;
+      button.classList.toggle('answered', answered);
+      button.querySelector('.st-dot').textContent = answered ? '✓' : '';
+      button.setAttribute('aria-label', name + (answered ? ', 답함' : ''));
+      if (active) {
+        button.setAttribute('aria-current', 'step');
+        // 좁은 화면에서는 옆으로 밀리는 줄이라 지금 주제를 가운데로 옮긴다
+        const bar = button.parentElement;
+        bar.scrollLeft = button.offsetLeft - bar.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
+      } else button.removeAttribute('aria-current');
+    }
+  }
+
+  function render(previous, remote = false, force = false) {
+    renderFields(remote, force);
+    renderProgress();
+    if (current === 'value' && previous && same(previous.a.value, state.a.value) && !force) return;
+    painters[current]?.();
+  }
+
+  function resume() {
+    const seen = state.seen;
+    if (!seen.length) return 'who';
+    const last = steps.indexOf(seen[seen.length - 1]);
+    return steps[Math.min(last + 1, steps.length - 1)] || 'who';
+  }
+
+  function validStep(name) {
+    return steps.includes(name) || name === 'record';
+  }
+
+  function fromHash() {
+    const name = location.hash.slice(1);
+    if (!name) return resume();
+    if (own(aliases, name)) return aliases[name];
+    return validStep(name) ? name : 'who';
+  }
+
+  function remember(step) {
+    if (!steps.includes(step) || state.seen.includes(step)) return;
+    commit({}, [...state.seen, step]);
+  }
+
+  function go(step) {
+    if (own(aliases, step)) step = aliases[step];
+    if (!validStep(step)) return false;
+    if (step === current) {
+      focusHeading(step);
+      return true;
+    }
+    location.hash = step;
+    return true;
+  }
+
+  function focusHeading(step) {
+    const h = document.getElementById('h-' + step);
+    if (h) h.focus({preventScroll: true});
+    requestAnimationFrame(() => {
+      if (current === step) window.scrollTo(0, 0);
+    });
+  }
+
+  function show() {
+    const step = fromHash();
+    const previous = current;
+    if (previous && previous !== step && previous !== 'record') {
+      returnStep = previous;
+      remember(previous);
+    }
+    if (location.hash !== '#' + step) {
+      try {
+        history.replaceState(history.state, '', '#' + step);
+      } catch {
+        location.replace('#' + step);
+      }
+    }
+    current = step;
+    document.documentElement.dataset.step = step;
+    // 다른 장에서 맞는 값으로 바뀌었을 수 있으니 오류가 남은 칸을 다시 확인한다
+    if (previous && previous !== step) {
+      for (const input of [...invalid]) input.dispatchEvent(new Event('input'));
+    }
+    if (previous !== step) {
+      budgetWarned = false;
+      $('budget-warning').hidden = true;
+    }
+    $('navigation').hidden = step === 'record';
+    $('return').hidden = step !== 'record';
+    write('next', step === 'way' ? '안내서 보기 →' : '다음 →');
+    renderProgress();
+    painters[step]?.();
+    focusHeading(step);
+  }
+
+  function forward(skip) {
+    if (current === 'record') return;
+    if (!skip && current === 'money' && state.a.budget === null && !budgetWarned) {
+      budgetWarned = true;
+      $('budget-warning').hidden = false;
+      write('budget-warning', "전체 예산을 적거나 '잘 모르겠어요'를 눌러 주세요.");
+      $('budget').focus();
+      return;
+    }
+    remember(current);
+    const index = steps.indexOf(current);
+    if (index === steps.length - 1) {
+      location.href = 'flow.html';
+    } else {
+      go(steps[index + 1]);
+    }
+  }
+
+  $('prev').onclick = () => {
+    const index = steps.indexOf(current);
+    if (index <= 0) {
+      remember(current);
+      location.href = root.dataset.home;
+    } else {
+      go(steps[index - 1]);
+    }
+  };
+  $('skip').onclick = () => forward(true);
+  $('next').onclick = () => forward(false);
+  $('return').onclick = () => go(returnStep);
+  for (const button of progress) button.onclick = () => go(button.dataset.go);
+
+  window.addEventListener('hashchange', show);
+  // 주소로 바로 열면 브라우저가 # 자리를 찾으면서 제목의 초점을 지운다
+  window.addEventListener('load', () => requestAnimationFrame(() => {
+    if (document.activeElement === document.body) focusHeading(current);
+  }));
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) sync();
+    else if (event.key === 'iw-way') sync(true);
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      sync(true);
+      show();
+    }
+  });
+  document.addEventListener('iw-way', () => {
+    if (!settingWay) sync(true);
+  });
+
+  function bottomSpace() {
+    const bar = document.querySelector('.bar5');
+    let bottom = 0;
+    if (bar && window.innerWidth < 1100) {
+      const style = getComputedStyle(bar);
+      const box = bar.getBoundingClientRect();
+      if (style.position === 'fixed' && style.display !== 'none' && style.visibility !== 'hidden' &&
+          box.height && box.bottom >= window.innerHeight - 2) {
+        bottom = Math.max(0, Math.ceil(window.innerHeight - box.top));
+      }
+    }
+    root.style.setProperty('--st-bottom', bottom + 'px');
+  }
+
+  window.addEventListener('resize', bottomSpace);
+  const bar = document.querySelector('.bar5');
+  if (bar && typeof ResizeObserver !== 'undefined') new ResizeObserver(bottomSpace).observe(bar);
+  bottomSpace();
+  returnStep = resume();
+  renderFields(false, true);
+  show();
 })();
