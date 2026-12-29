@@ -44,6 +44,69 @@ if(articles.length){
  })
 }
 
+(function () {
+  'use strict';
+
+  const { node, works } = document.body.dataset;
+  const heading = main?.querySelector('h1');
+  if (!node || !works || !heading) return;
+
+  let entries;
+  try {
+    const mapping = JSON.parse(works);
+    if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) return;
+    entries = Object.entries(mapping).filter(([key, title]) =>
+      key && typeof title === 'string' && title.trim()
+    );
+  } catch {
+    return;
+  }
+  if (!entries.length) return;
+
+  const note = document.createElement('p');
+  const text = document.createElement('span');
+  const choose = document.createElement('a');
+  note.className = 'fl-chapter-choice';
+  note.setAttribute('role', 'status');
+  note.hidden = true;
+  choose.href = 'start.html#pick';
+  choose.textContent = '고르기';
+  note.append(text, ' ', choose);
+
+  function draw() {
+    let saved;
+    try {
+      const raw = IW.keep?.get ? IW.keep.get('iw-start') : localStorage.getItem('iw-start');
+      saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    } catch {
+      note.remove();
+      return;
+    }
+    if (!saved || saved.v !== 3 || !Array.isArray(saved.on) ||
+        !saved.on.every(key => typeof key === 'string' && key.trim())) {
+      note.remove();
+      return;
+    }
+    const on = new Set(saved.on);
+    const names = entries.filter(([key]) => on.has(key)).map(([, title]) => title);
+    text.textContent = names.length ?
+      `이번에 할 공사: ${names.join(', ')}` : '이번에 제외한 공정이에요';
+    note.classList.toggle('fl-not-picked', !names.length);
+    note.hidden = false;
+    if (!note.isConnected) heading.after(note);
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key === 'iw-start' || event.key === 'iw-way') draw();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) draw();
+  });
+  document.addEventListener('iw-way', draw);
+  document.addEventListener('iw-start', draw);
+  draw();
+})();
+
 /* 낱말 풀이 */
 const word=document.getElementById('termq');
 if(word){

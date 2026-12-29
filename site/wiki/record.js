@@ -1,0 +1,483 @@
+(() => {
+  'use strict';
+
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const integer = v => Number.isSafeInteger(v) && v >= 0;
+  const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    !v.startsWith('0000') && Number.isFinite(Date.parse(v)) &&
+    new Date(v).toISOString().slice(0, 10) === v;
+  const copy = v => JSON.parse(JSON.stringify(v));
+  const planKey = 'iw-plan';
+  const headings = ['구분', '항목', '우리 집 조건과 고른 내용', '물어볼 것'];
+  const $ = id => document.getElementById('s-' + id);
+  const write = (id, text) => { $(id).textContent = text; };
+
+  function el(tag, text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function init() {
+    if (!document.getElementById('record')) return;
+    const {start, survey} = IW;
+    const data = start.data;
+    const {tasks, spare, sizes, options, labels, last, groups, money} = data;
+    const roomCounts = new Map();
+    let pending = null;
+    let undo = null;
+    let briefText = '';
+    let briefVersion = 0;
+    let printing = null;
+
+    IW.brief = IW.brief || [];
+
+    function paint() {
+      const {a, rows} = start.get();
+      const selected = rows.filter(w => survey.picked(a, w));
+      const house = $('home');
+      for (const pin of house.querySelectorAll('.pin')) {
+        const room = pin.dataset.room;
+        const n = selected.filter(w => w.rooms.includes(room)).length;
+        pin.classList.toggle('must', n > 0);
+        for (const cell of house.querySelectorAll('.cell')) {
+          if (cell.dataset.room === room) cell.classList.toggle('must', n > 0);
+        }
+        pin.querySelector('i')?.remove();
+        if (n) pin.append(el('i', n));
+        pin.classList.remove('now');
+        if (roomCounts.has(room) && roomCounts.get(room) !== n) {
+          void pin.offsetWidth;
+          pin.classList.add('now');
+        }
+        roomCounts.set(room, n);
+      }
+      const whole = selected.filter(w => !w.rooms.length).length;
+      const note = selected.length ? '색이 든 방에 고른 공사가 있습니다.' : '고른 공사가 없습니다.';
+      write('home-note', note + (whole ? ` 집 전체 공사는 ${whole}개입니다.` : ''));
+    }
+
+    function newPlan() {
+      const day = 86400000;
+      const first = Math.floor(Date.now() / day) + 60;
+      const weekday = new Date(first * day).getUTCDay();
+      const date = new Date((first + ((8 - weekday) % 7 || 7)) * day).toISOString().slice(0, 10);
+      return {v: 1, size: 1, mode: 'turnkey', base: 'start', date,
+        expand: false, sat: true, sun: true, holiday: true, quiet: false, single: true,
+        spare, extra: [], on: Object.fromEntries(tasks.map(t => [t.k, Boolean(t.on)])),
+        days: {}, from: {}, lead: {}, done: {}};
+    }
+
+    function validPlan(p) {
+      const bool = v => typeof v === 'boolean';
+      const map = (o, test) => object(o) && Object.values(o).every(test);
+      const number = (v, min) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) &&
+        Number.isFinite(Number(v)) && Number(v) >= min;
+      return object(p) && p.v === 1 && integer(p.size) && Boolean(sizes[p.size]) &&
+        ['turnkey', 'direct'].includes(p.mode) && ['start', 'move'].includes(p.base) && date(p.date) &&
+        ['expand', 'sat', 'sun', 'holiday', 'quiet', 'single'].every(k => bool(p[k])) &&
+        number(p.spare, 0) && Array.isArray(p.extra) && p.extra.every(date) &&
+        map(p.on, bool) && map(p.done, bool) && map(p.days, v => number(v, 1)) &&
+        map(p.lead, v => number(v, 0)) && map(p.from, date);
+    }
+
+    function closePlan() {
+      pending = null;
+      $('confirm').hidden = true;
+      $('plan').setAttribute('aria-expanded', 'false');
+      $('preview').replaceChildren();
+    }
+
+    function preparePlan() {
+      closePlan();
+      let raw, plan;
+      try {
+        raw = localStorage.getItem(planKey);
+        plan = raw === null ? newPlan() : JSON.parse(raw);
+        if (!validPlan(plan)) throw new Error();
+      } catch {
+        write('plan-status', '저장된 일정을 확인하지 못해 그대로 두었습니다. 공사 일정에서 기록을 확인해 주세요.');
+        return;
+      }
+      const {a, rows} = start.get();
+      const changes = [];
+      const linked = new Map();
+      const unmatched = [];
+      const touched = [];
+      for (const w of rows) {
+        const selected = survey.picked(a, w);
+        if (!w.plan.length) {
+          if (selected) unmatched.push(w.t);
+          continue;
+        }
+        for (const k of w.plan) linked.set(k, Boolean(linked.get(k)) || selected);
+      }
+      for (const task of tasks) {
+        if (!linked.has(task.k)) continue;
+        const on = linked.get(task.k);
+        if (plan.on[task.k] !== on) changes.push(task.t + (on ? ' 넣기' : ' 빼기'));
+        // 일정에서 손본 공정을 빼면 그 내용도 함께 쓰이지 않으므로 미리 알린다
+        if (!on && plan.on[task.k] && (plan.done[task.k] || own(plan.from, task.k) || own(plan.days, task.k))) {
+          touched.push(task.t);
+        }
+        plan.on[task.k] = on;
+      }
+      const swap = (name, before, after) => {
+        if (raw === null) changes.push(name + ' ' + after);
+        else if (before !== after) changes.push(`${name} ${before} → ${after}`);
+      };
+      if (a.start || a.move) {
+        const before = labels[plan.base] + ' ' + plan.date;
+        plan.base = a.start ? 'start' : 'move';
+        plan.date = a.start || a.move;
+        swap('기준 날짜', before, labels[plan.base] + ' ' + plan.date);
+      }
+      if (a.size) {
+        const before = sizes[plan.size][0];
+        plan.size = {'10': 0, '20': 0, '30': 1, '40': 2, '50': 3}[a.size];
+        swap('집 크기', before, sizes[plan.size][0]);
+      }
+      if (a.expand === 'plan' && !plan.expand) {
+        plan.expand = true;
+        changes.push('확장이나 벽 철거 넣기');
+      }
+      if (a.way) {
+        const before = options.way[plan.mode === 'turnkey' ? 'turn' : 'self'];
+        plan.mode = a.way === 'turn' ? 'turnkey' : 'direct';
+        swap('공사 방식', before, options.way[a.way]);
+      }
+      const preview = $('preview');
+      if (raw === null) preview.append(el('p', '저장된 일정이 없어 기본 일정으로 시작합니다.'));
+      if (changes.length) {
+        const ul = el('ul');
+        ul.append(...changes.map(c => el('li', c)));
+        preview.append(ul);
+      } else preview.append(el('p', '바뀌는 공정이 없습니다.'));
+      if (a.start && a.move) {
+        preview.append(el('p', `착공일을 기준으로 계산합니다. 적은 입주일 ${a.move}은 일정에서 마치는 날과 비교해 주세요.`));
+      }
+      if (touched.length) {
+        preview.append(el('p', '일정에서 날짜나 완료 표시를 손본 ' + touched.join(', ') + ' 공정도 빠집니다.'));
+      }
+      if (unmatched.length) {
+        preview.append(el('p', '일정에서 따로 확인할 공사는 ' + unmatched.join(', ') + '입니다.'));
+      }
+      pending = {raw, plan};
+      $('confirm').hidden = false;
+      $('plan').setAttribute('aria-expanded', 'true');
+      write('plan-status', '');
+      $('cancel').focus();
+    }
+
+    $('plan').onclick = preparePlan;
+    $('cancel').onclick = () => {
+      closePlan();
+      $('plan').focus();
+    };
+    $('apply').onclick = () => {
+      if (!pending) return;
+      let message;
+      try {
+        if (localStorage.getItem(planKey) !== pending.raw) {
+          message = '다른 창에서 일정이 바뀌었습니다. 다시 눌러 확인해 주세요.';
+        } else {
+          localStorage.setItem(planKey, JSON.stringify(pending.plan));
+          message = '일정에 반영했습니다. 공사 일정에서 날짜와 공정 순서를 확인해 주세요.';
+        }
+      } catch {
+        message = '일정을 저장하지 못했습니다. 기존 일정은 그대로 두었습니다.';
+      }
+      closePlan();
+      write('plan-status', message);
+      $('plan').focus();
+    };
+
+    function clearCopy() {
+      briefVersion++;
+      write('copy-status', '');
+      $('plain').hidden = true;
+      $('plain').value = '';
+    }
+
+    function resetShare() {
+      $('with-budget').checked = false;
+      $('with-family').checked = false;
+      $('brief').hidden = true;
+      $('make').setAttribute('aria-expanded', 'false');
+      $('text').replaceChildren();
+      briefText = '';
+      clearCopy();
+      if (printing) printing();
+    }
+
+    function summary() {
+      clearCopy();
+      const {a, rows: works} = start.get();
+      const rows = [];
+      const line = values => values.filter(Boolean).join(', ');
+      const names = (k, values = a[k]) => {
+        const list = Array.isArray(values) ? values : [values];
+        return line(list.filter(Boolean).map(v => options[k][v]));
+      };
+      const add = (group, title, value, question) => {
+        if (value) rows.push([group, title, value, question]);
+      };
+      const personal = $('with-family').checked;
+      const has = personal ? a.has : a.has.filter(k => !['baby', 'child', 'senior'].includes(k));
+      add('가족', '함께 살 사람과 생활',
+        line([a.people ? a.people + '명' : '', names('has', has), names('stay')]),
+        '생활 동선과 안전을 위해 바꿀 곳이 있습니까?');
+
+      if (personal) {
+        const members = a.family.map((p, i) => {
+          const info = [p.age ? options.age[p.age] : '', p.sex ? options.sex[p.sex] : '',
+            p.h === null ? '' : p.h + 'cm', p.main ? '주방을 주로 사용' : ''].filter(Boolean);
+          return info.length ? `식구 ${i + 1} ${info.join(' ')}` : '';
+        });
+        add('가족', '식구별 조건', line(members), '조리대와 수납장 높이를 어떻게 맞춥니까?');
+      }
+
+      const structure = ['apt', 'mixed'].includes(a.type) ? names('plan') : '';
+      add('집', '주거 형태와 구조', line([names('type'), structure]),
+        '구조를 바꾸기 전에 확인할 곳은 어디입니까?');
+      const area = a.area === null ? names('size') :
+        `${a.area}평 · 약 ${Math.round(a.area * 400 / 121)}㎡`;
+      add('집', a.area === null ? '집 크기' : '공급면적', area,
+        '견적을 낼 때 어느 면적을 기준으로 합니까?');
+
+      const built = [];
+      if (a.built !== null) built.push(a.built + '년');
+      if (a.date) {
+        const [month, day] = a.date.split('-');
+        built.push(Number(month) + '월');
+        if (day) built.push(Number(day) + '일');
+      }
+      add('집', '준공 연월', built.join(' '), '현장에서 먼저 점검할 곳은 어디입니까?');
+      add('집', '층과 위치', line([names('floor'), names('spot')]),
+        '층과 위치에 따라 따로 확인할 곳은 어디입니까?');
+      add('집', '발코니 확장', names('expand'),
+        {plan: '확장 허가와 단열 공사는 어디까지 포함됩니까?',
+          no: '발코니 쪽 벽의 단열과 결로는 어떻게 확인합니까?'}[a.expand] ||
+          '확장한 곳의 단열 상태는 어떻게 확인합니까?');
+      add('집', '사다리차', names('ladder'), '자재를 어떻게 들이고 폐기물을 어떻게 내보냅니까?');
+      add('집', '불편하거나 낡은 곳', names('sick'), '현장에서 먼저 점검할 곳은 어디입니까?');
+      add('집', '수리 여부', names('fixed'), '다시 쓰거나 보수할 수 있는 곳은 어디입니까?');
+
+      const history = Object.keys(last).filter(k => own(a.last, k)).map(k => {
+        const year = a.last[k];
+        const detail = year === false ? '공사한 적 없음' : year === null ? '연도 모름' : year + '년';
+        return last[k] + ' ' + detail;
+      });
+      add('집', '최근 공사', line(history), '다시 쓰거나 보수할 수 있는 곳은 어디입니까?');
+      add('중요한 것', '우선순위',
+        line(a.value.map((k, i) => `${i + 1}순위 ${options.value[k]}`)),
+        '우선순위를 지키려면 무엇을 먼저 정해야 합니까?');
+      add('일정', '희망 날짜',
+        line([a.start ? '착공 ' + a.start : '', a.move ? '입주 ' + a.move : '']),
+        '공사를 마치는 날과 입주할 수 있는 날은 언제입니까?');
+
+      const included = new Map();
+      for (const w of works) {
+        if (!survey.picked(a, w)) continue;
+        if (!included.has(w.group)) included.set(w.group, []);
+        const kind = a.kind[w.k];
+        const title = kind && w.kinds.includes(kind) ? `${w.t} (${kind})` : w.t;
+        included.get(w.group).push(title);
+      }
+      for (const [key, title] of Object.entries(groups)) {
+        if (!included.has(key)) continue;
+        add('공사 범위', title, line(included.get(key)), '견적에 포함되는 일과 추가 비용은 무엇입니까?');
+      }
+      add('공사 범위', '공사 방식', names('way'), '업체와 집주인이 각각 맡을 일은 무엇입니까?');
+
+      if ($('with-budget').checked) {
+        if (a.budget !== null) {
+          add('예산', '희망 예산', survey.won(a.budget),
+            '자재비와 인건비, 추가 비용을 나누어 받을 수 있습니까?');
+        }
+        if (a.spare !== null) {
+          add('예산', '별도 예비비', survey.won(a.spare), '추가 비용이 생기면 언제 알려 주십니까?');
+        }
+        const items = Object.keys(money).filter(k => own(a.money, k) && a.money[k] !== null)
+          .map(k => money[k] + ' ' + survey.won(a.money[k]));
+        add('예산', '구성별 예산', line(items), '항목별로 견적을 나누어 받을 수 있습니까?');
+      }
+
+      let missed = false;
+      for (const provider of IW.brief) {
+        try {
+          const extra = provider();
+          if (!Array.isArray(extra)) throw new Error();
+          for (const row of extra) {
+            if (!Array.isArray(row) || row.length !== 4 ||
+                !row.every(v => typeof v === 'string' || Number.isFinite(v))) {
+              missed = true;
+              continue;
+            }
+            rows.push(row.map(String));
+          }
+        } catch { missed = true; }
+      }
+
+      const table = el('table');
+      table.className = 's-brief-table';
+      table.append(el('caption', '우리 집 공사 상담 요약'));
+      const head = table.createTHead().insertRow();
+      for (const title of headings) {
+        const th = el('th', title);
+        th.scope = 'col';
+        head.append(th);
+      }
+      const body = table.createTBody();
+      for (const row of rows) {
+        const tr = body.insertRow();
+        row.forEach((text, i) => {
+          const td = tr.insertCell();
+          td.dataset.l = headings[i];
+          td.textContent = text;
+        });
+      }
+      $('text').replaceChildren(table);
+      briefText = [headings, ...rows]
+        .map(row => row.map(v => v.replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+      if (missed) write('copy-status', '다른 도구의 일부 내용을 불러오지 못했습니다. 표를 확인해 주세요.');
+    }
+
+    $('make').onclick = () => {
+      summary();
+      $('brief').hidden = false;
+      $('make').setAttribute('aria-expanded', 'true');
+      $('text').focus();
+    };
+    for (const k of ['with-budget', 'with-family']) {
+      $(k).onchange = () => {
+        if (!$('brief').hidden) summary();
+        else clearCopy();
+      };
+    }
+
+    $('copy').onclick = async () => {
+      if ($('brief').hidden) return;
+      clearCopy();
+      const version = briefVersion;
+      const text = briefText;
+      const html = $('text').querySelector('table').outerHTML;
+      try {
+        const item = new ClipboardItem({
+          'text/html': new Blob([html], {type: 'text/html'}),
+          'text/plain': new Blob([text], {type: 'text/plain'})
+        });
+        await navigator.clipboard.write([item]);
+        if (version === briefVersion) write('copy-status', '요약표를 복사했습니다.');
+        return;
+      } catch {}
+      if (version !== briefVersion) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (version === briefVersion) write('copy-status', '칸을 탭으로 나누어 복사했습니다.');
+        return;
+      } catch {}
+      if (version !== briefVersion) return;
+      const plain = $('plain');
+      plain.value = text;
+      plain.hidden = false;
+      plain.focus();
+      plain.select();
+      try {
+        if (document.execCommand('copy')) {
+          plain.hidden = true;
+          plain.value = '';
+          $('copy').focus();
+          write('copy-status', '칸을 탭으로 나누어 복사했습니다.');
+          return;
+        }
+      } catch {}
+      write('copy-status', '자동으로 복사하지 못했습니다. 아래에 선택해 둔 글을 직접 복사해 주세요.');
+    };
+
+    $('print').onclick = () => {
+      if ($('brief').hidden) return;
+      if (printing) printing();
+      const paper = el('div');
+      paper.id = 's-paper';
+      paper.append($('text').querySelector('table').cloneNode(true));
+      document.body.append(paper);
+      document.body.classList.add('s-print');
+      const clean = () => {
+        document.body.classList.remove('s-print');
+        paper.remove();
+        window.removeEventListener('afterprint', clean);
+        printing = null;
+      };
+      printing = clean;
+      window.addEventListener('afterprint', clean);
+      try { window.print(); }
+      catch {
+        clean();
+        write('copy-status', '인쇄 창을 열지 못했습니다. 브라우저의 인쇄 설정을 확인해 주세요.');
+      }
+    };
+
+    function replace(a, seen, message, remember = true) {
+      const current = start.get();
+      const previous = remember ? copy({a: current.a, seen: current.seen}) : null;
+      if (start.replace(a, seen) === false) {
+        write('record-status', '파일 형식이나 입력값을 확인해 주세요. 원래 기록은 그대로 두었습니다.');
+        return;
+      }
+      undo = previous;
+      $('undo').disabled = !undo;
+      write('record-status', message);
+    }
+
+    $('export').onclick = () => {
+      const {a, sum, on, seen} = start.get();
+      const saved = {v: 3, a, sum, on, seen};
+      IW.save('iw-start.json', JSON.stringify(saved, null, 2), 'application/json');
+    };
+    $('import').onchange = async event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      let saved;
+      try {
+        const raw = JSON.parse(await file.text());
+        if (!object(raw) || ![1, 2, 3].includes(raw.v)) throw new Error();
+        saved = survey.upgrade(raw, null);
+        if (!saved || !survey.valid(saved, data, new Date().getFullYear())) throw new Error();
+      } catch {
+        write('record-status', '파일 형식이나 입력값을 확인해 주세요. 원래 기록은 그대로 두었습니다.');
+        return;
+      }
+      replace(saved.a, saved.seen, '기록을 불러왔습니다. 이전 기록으로 되돌릴 수 있습니다.');
+    };
+    $('reset').onclick = () => {
+      const {a, seen} = start.get();
+      const empty = survey.empty();
+      // 두 번 눌러도 처음 비우기 전의 기록을 남긴다.
+      if (!seen.length && Object.keys(empty).every(k =>
+        JSON.stringify(a[k]) === JSON.stringify(empty[k]))) return;
+      replace(empty, [], '조사 내용을 비웠습니다. 이전 기록으로 되돌릴 수 있습니다.');
+    };
+    $('undo').onclick = () => {
+      if (!undo) return;
+      replace(undo.a, undo.seen, '이전 기록으로 되돌렸습니다.', false);
+      if (!undo) $('reset').focus({preventScroll: true});
+    };
+
+    document.addEventListener('iw-start', () => {
+      closePlan();
+      write('plan-status', '');
+      write('record-status', '');
+      resetShare();
+      paint();
+    });
+
+    resetShare();
+    paint();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

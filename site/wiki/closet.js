@@ -219,7 +219,7 @@
   }
 
   function heights(start, heightsData) {
-    const family = obj(start) && start.v === 2 && obj(start.a) && Array.isArray(start.a.family) ? start.a.family : [];
+    const family = obj(start) && [2, 3].includes(start.v) && obj(start.a) && Array.isArray(start.a.family) ? start.a.family : [];
     const people = family.filter(a => obj(a) && (id(a.id) || Number.isInteger(a.id)) && typeof a.main === 'boolean' && typeof a.h === 'number' && a.h >= 50 && a.h <= 250);
     const person = people.find(a => a.main) || people[0];
     const set = obj(heightsData) && heightsData.v === 1 && obj(heightsData.set) ? heightsData.set : {};

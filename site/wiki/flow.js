@@ -51,8 +51,8 @@
       if (count === null) unknown = true;
       else if (count > 0) parts.push(`${label} ${count}${unit}`);
     }
-    const version = key === 'iw-start' ? 2 : 1;
-    if (own(value, 'v') && value.v !== version) return '적은 것이 있습니다.';
+    const versions = key === 'iw-start' ? [2, 3] : [1];
+    if (own(value, 'v') && !versions.includes(value.v)) return '적은 것이 있습니다.';
     switch (key) {
       case 'iw-start': {
         if (!object(value.a)) return null;
@@ -61,7 +61,12 @@
           if (!Array.isArray(a.family) || !a.family.every(object)) return null;
           add(a.family.length, '식구', '명');
         }
-        if (own(a, 'pick')) add(checkedCount(a.pick), '꼭 할 공사', '개');
+        if (value.v === 3) {
+          if (!Array.isArray(value.on) || !value.on.every(k => typeof k === 'string' && k.trim())) return null;
+          parts.push(`선택 공사 ${value.on.length}개`);
+        } else if (own(a, 'pick')) {
+          add(checkedCount(a.pick), '꼭 할 공사', '개');
+        }
         if (!parts.length && Object.keys(a).some(k => k !== 'family' && k !== 'pick')) unknown = true;
         break;
       }
@@ -144,6 +149,162 @@
     let records = [];
     let reading = '';
     let saving = '';
+    const catalog = page ? JSON.parse(byId('fl-data').textContent) : null;
+    const items = page ? [...page.querySelectorAll('[data-flow-item]')] : [];
+    const exchanges = items.map(item => JSON.parse(item.dataset.exchanges));
+    let shownStep = 0;
+
+    function element(tag, text, className) {
+      const el = document.createElement(tag);
+      if (text !== undefined) el.textContent = text;
+      if (className) el.className = className;
+      return el;
+    }
+
+    function link(href, text, label) {
+      const a = element('a', text);
+      a.setAttribute('href', href);
+      if (label) a.setAttribute('aria-label', label);
+      return a;
+    }
+
+    function drawExchange(n) {
+      if (!page || n === shownStep || !numbers.includes(n)) return;
+      shownStep = n;
+      byId('fl-trade-title').textContent = items[n - 1].querySelector('h2').textContent.trim();
+      page.querySelectorAll('[data-exchange]').forEach(el => {
+        el.textContent = exchanges[n - 1][Number(el.dataset.exchange)];
+      });
+    }
+
+    function visibleStep() {
+      const edge = window.innerHeight * 0.4;
+      let n = 0;
+      for (const item of items) {
+        if (item.getBoundingClientRect().top > edge) break;
+        n = Number(item.dataset.flowItem);
+      }
+      const result = progress(state);
+      drawExchange(n || (result ? result.next || 8 : 1));
+    }
+
+    function drawWorks(container, rows, kinds) {
+      const fragment = document.createDocumentFragment();
+      const groups = new Map(Object.entries(catalog.groups).map(([k, name]) => [k, { name, rows: [] }]));
+      for (const row of rows) {
+        if (!groups.has(row.group)) groups.set(row.group, { name: row.group, rows: [] });
+        groups.get(row.group).rows.push(row);
+      }
+      for (const group of groups.values()) {
+        if (!group.rows.length) continue;
+        const section = element('section', undefined, 'fl-group');
+        const list = element('ul');
+        section.append(element('h3', group.name), list);
+        for (const row of group.rows) {
+          const item = element('li');
+          const name = element('span', row.t, 'fl-work-name');
+          if (object(kinds) && own(kinds, row.k) && typeof kinds[row.k] === 'string' && kinds[row.k]) {
+            name.append(element('small', ` · ${kinds[row.k]}`));
+          }
+          const links = element('span', undefined, 'fl-work-links');
+          links.append(
+            link(row.href, '판단 기준', `${row.t} 판단 기준`),
+            link(`step-${row.node}.html`, '공정 안내', `${row.t} 공정 안내`)
+          );
+          item.append(name, links);
+          list.append(item);
+        }
+        fragment.append(section);
+      }
+      container.replaceChildren(fragment);
+    }
+
+    function drawNodes(rows) {
+      const nodes = new Map();
+      for (const row of rows) {
+        if (!nodes.has(row.node)) nodes.set(row.node, []);
+        nodes.get(row.node).push(row.t);
+      }
+      page.querySelectorAll('[data-flow-nodes]').forEach(nav => {
+        nav.replaceChildren();
+        nav.hidden = !nodes.size;
+        if (!nodes.size) return;
+        nav.append(element('strong', '고른 공사의 공정 안내'));
+        for (const [node, names] of nodes) {
+          nav.append(link(`step-${node}.html`, names.join(' · ')));
+        }
+      });
+    }
+
+    function drawMoney(a) {
+      const names = {
+        kitchen: '주방', bath: '욕실', floor: '바닥', window: '창호',
+        store: '수납', light: '조명', demo: '철거', etc: '기타'
+      };
+      const budget = byId('fl-budget');
+      const list = byId('fl-money');
+      budget.hidden = true;
+      list.replaceChildren();
+      if (!a || !object(a.money) || !Object.keys(a.money).length) return;
+      const money = iw.survey.money(a);
+      for (const item of money.items) {
+        if (!own(names, item.k) || !own(a.money, item.k) || !Number.isFinite(item.v)) continue;
+        const row = element('li');
+        const top = element('div', undefined, 'fl-money-label');
+        const pct = Number.isFinite(item.pct) ? Math.max(0, item.pct) : null;
+        const ratio = pct === null ? '' : ` · ${Math.round(pct * 10) / 10}%`;
+        top.append(element('span', names[item.k]), element('span', iw.survey.won(item.v) + ratio));
+        row.append(top);
+        if (pct !== null) {
+          const track = element('span', undefined, 'fl-money-track');
+          const fill = element('span');
+          track.setAttribute('aria-hidden', 'true');
+          fill.style.width = `${Math.min(100, pct)}%`;
+          track.append(fill);
+          row.append(track);
+        }
+        list.append(row);
+      }
+      budget.hidden = !list.childElementCount;
+    }
+
+    function drawConditions(saved) {
+      const hasRecord = !!saved && saved.v === 3 && object(saved.a) && Array.isArray(saved.on);
+      const old = !!saved && [1, 2].includes(saved.v);  // 사전 조사를 열면 새 형식으로 바뀐다
+      const a = hasRecord ? saved.a : null;
+      const current = iw.way.get();
+      const way = ['turn', 'self'].includes(current) ? current :
+        (a && ['turn', 'self'].includes(a.way) ? a.way : '');
+      const root = document.documentElement;
+      if (way) root.dataset.way = way;
+      else delete root.dataset.way;
+      byId('fl-way').hidden = !!way;
+      byId('fl-line').textContent = hasRecord ?
+        iw.survey.line({ ...a, way }, saved.on.length).join(' · ') :
+        old ? '예전에 적은 답이 있어요. 사전 조사를 한 번 열면 안내서에 이어서 쓸 수 있어요' :
+          '우리 집 조건을 알려 주시면 안내서를 맞춰 드려요';
+      byId('fl-edit').textContent = hasRecord ? '조건 수정' : old ? '이어서 답하기' : '사전 조사 시작하기';
+      byId('fl-invite').hidden = hasRecord;
+      byId('fl-pick').hidden = !hasRecord;
+      byId('fl-schedule').hidden = !hasRecord;
+      const selected = byId('fl-selected');
+      const excluded = byId('fl-excluded');
+      const rest = byId('fl-rest');
+      selected.hidden = !hasRecord;
+      const on = new Set(hasRecord ? saved.on : []);
+      const active = catalog.works.filter(row => on.has(row.k));
+      const inactive = hasRecord ? catalog.works.filter(row => !on.has(row.k)) : [];
+      drawWorks(selected, active, a && a.kind);
+      if (hasRecord && !active.length) {
+        selected.append(element('p', '아직 고른 공사가 없습니다.'));
+      }
+      excluded.hidden = !inactive.length;
+      if (excluded.hidden) excluded.open = false;
+      byId('fl-excluded-title').textContent = `이번에 제외함 ${inactive.length}개`;
+      drawWorks(rest, inactive, null);
+      drawNodes(active);
+      drawMoney(a);
+    }
 
     function notice() {
       const text = [reading, saving].filter(Boolean).join(' ');
@@ -182,7 +343,8 @@
       byId('fl-finished').hidden = !finished;
       if (!finished) {
         const n = result ? result.next : 1;
-        const first = byId(`flow-${n}`).querySelector('.fl-links a');
+        const first = [...byId(`flow-${n}`).querySelectorAll('.fl-links a')].find(a => a.getClientRects().length) ||
+          byId(`flow-${n}`).querySelector('.fl-links a');
         resume.setAttribute('href', first.getAttribute('href'));
         resume.querySelector('b').textContent = `${n} ${first.textContent}`;
       }
@@ -207,6 +369,7 @@
       }
       const doneNames = result ? result.done.map(n => byId(`flow-${n}`).querySelector('h2').textContent.trim()) : [];
       byId('fl-house-desc').textContent = doneNames.length ? `색이 든 걸음은 ${doneNames.join(', ')}입니다.` : count;
+      visibleStep();
     }
 
     function refresh() {
@@ -215,7 +378,7 @@
         state = readFlow();
       } catch {
         state = null;
-        warnings.push('완료 기록을 읽을 수 없어 기존 기록을 그대로 두었습니다. 브라우저의 저장 설정과 기록을 확인합니다.');
+        warnings.push('완료 기록을 읽을 수 없어 기존 기록을 그대로 두었습니다. 브라우저의 저장 설정을 확인해 주세요.');
       }
       if (page) {
         const data = {};
@@ -231,6 +394,12 @@
           }
         }
         records = summaries(data);
+        try {
+          drawConditions(data['iw-start']);
+        } catch {
+          drawConditions(null);
+          if (!invalid.includes(labels['iw-start'])) invalid.push(labels['iw-start']);
+        }
         if (invalid.length) warnings.push(`${invalid.join(', ')} 기록을 읽을 수 없어 그대로 두었습니다.`);
       }
       reading = warnings.join(' ');
@@ -257,7 +426,7 @@
         if (!validFlow(saved) || numbers.some(i => !!saved.done[i] !== !!next.done[i])) throw new Error('verify');
         state = saved;
       } catch {
-        saving = '완료 표시를 저장하지 못했습니다. 브라우저의 저장 공간과 설정을 확인합니다.';
+        saving = '완료 표시를 저장하지 못했습니다. 브라우저의 저장 공간과 설정을 확인해 주세요.';
         refresh();
         return;
       }
@@ -279,7 +448,7 @@
         }
         saving = '';
       } catch {
-        saving = '진행표를 내려받지 못했습니다. 브라우저의 다운로드 설정을 확인합니다.';
+        saving = '진행표를 내려받지 못했습니다. 브라우저의 다운로드 설정을 확인해 주세요.';
       }
       notice();
     }
@@ -289,10 +458,23 @@
       page.querySelector('.fl-actions').hidden = false;
       byId('fl-save').addEventListener('click', download);
       byId('fl-print').addEventListener('click', () => window.print());
+      page.querySelectorAll('[data-set-way]').forEach(button => {
+        button.addEventListener('click', () => {
+          iw.way.set(button.dataset.setWay);
+          byId('fl-edit').focus();
+        });
+      });
+      document.addEventListener('iw-way', refresh);
       window.addEventListener('beforeprint', refresh);
+      window.addEventListener('scroll', visibleStep, { passive: true });
+      window.addEventListener('resize', visibleStep);
+      page.addEventListener('focusin', event => {
+        const item = event.target.closest('[data-flow-item]');
+        if (item) drawExchange(Number(item.dataset.flowItem));
+      });
     }
     window.addEventListener('storage', event => {
-      if (event.key === null || event.key === KEY || (page && own(labels, event.key))) {
+      if (event.key === null || event.key === KEY || (page && (event.key === 'iw-way' || own(labels, event.key)))) {
         saving = '';
         refresh();
       }
