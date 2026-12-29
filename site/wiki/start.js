@@ -553,7 +553,11 @@
     }
 
     function sync(checkWay = false) {
-      if (locked || invalid) return;
+      if (locked || invalid) {
+        // 다른 칸을 고치는 중이라 저장을 멈췄어도 위쪽 막대에서 바꾼 방식은 따라간다.
+        if (checkWay && matchWay()) refresh();
+        return;
+      }
       const next = latest();
       const changed = next && next.raw !== lastRaw;
       if (!changed && !checkWay) return;
@@ -647,7 +651,6 @@
     }
 
     function matchWay(allowChange = true) {
-      if (locked || invalid) return false;
       const way = currentWay();
       if (!way) {
         write('way-status', a.way ?
@@ -656,7 +659,7 @@
       }
       if (!allowChange || way === a.way || (way !== 'turn' && way !== 'self')) return false;
       if (a.way) {
-        undo = copy(a);
+        undo = copy(invalid && record ? record.a : a);
         $('undo').disabled = false;
         write('way-status', `안내서에서 고른 대로 공사 방식을 ${options.way[way]}로 바꿨습니다. 이전 답으로 돌아가려면 되돌리기를 누르세요.`);
       } else write('way-status', '');
