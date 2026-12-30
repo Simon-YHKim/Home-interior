@@ -51,7 +51,7 @@
       if (count === null) unknown = true;
       else if (count > 0) parts.push(`${label} ${count}${unit}`);
     }
-    const versions = key === 'iw-start' ? [2, 3, 4] : [1];
+    const versions = key === 'iw-start' ? [2, 3, 4, 5] : [1];
     if (own(value, 'v') && !versions.includes(value.v)) return '적은 것이 있습니다.';
     switch (key) {
       case 'iw-start': {
@@ -61,7 +61,7 @@
           if (!Array.isArray(a.family) || !a.family.every(object)) return null;
           add(a.family.length, '식구', '명');
         }
-        if ([3, 4].includes(value.v)) {
+        if ([3, 4, 5].includes(value.v)) {
           if (!Array.isArray(value.on) || !value.on.every(k => typeof k === 'string' && k.trim())) return null;
           parts.push(`선택 공사 ${value.on.length}개`);
         } else if (own(a, 'pick')) {
@@ -307,10 +307,12 @@
     }
 
     function drawConditions(saved) {
-      const hasRecord = !!saved && [3, 4].includes(saved.v) && object(saved.a) && Array.isArray(saved.on);
-      const old = !!saved && [1, 2].includes(saved.v);  // 사전 조사를 열면 새 형식으로 바뀐다
-      const a = hasRecord ? saved.a : null;
-      drawPending(a && saved.v === 4 ? saved : null);
+      const old = !!saved && [1, 2].includes(saved.v);
+      const currentRecord = !old && saved ? iw.survey.upgrade(saved) : null;
+      if (saved && !old && !currentRecord) throw new Error();
+      const hasRecord = !!currentRecord;
+      const a = currentRecord?.a;
+      drawPending(currentRecord);
       const current = iw.way.get();
       const way = ['turn', 'self'].includes(current) ? current :
         (a && ['turn', 'self'].includes(a.way) ? a.way : '');

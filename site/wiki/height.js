@@ -172,7 +172,7 @@
       $('start-error').textContent = '';
       if (raw == null) return;
       const data = JSON.parse(raw);
-      if (!object(data) || ![2, 3, 4].includes(data.v) || !object(data.a)) throw new Error();
+      if (!object(data) || ![2, 3, 4, 5].includes(data.v) || !object(data.a)) throw new Error();
       const {family = [], has = {}} = data.a;
       if (!Array.isArray(family) || (!object(has) && !Array.isArray(has))) throw new Error();
       const hasFlag = k => Array.isArray(has) ? has.includes(k) : has[k] === true || has[k] === 1;

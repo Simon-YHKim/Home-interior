@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const VERSION = 5;
   const STAGES = [
     {k: 'first', t: '1차 상담', steps: ['home', 'size', 'money', 'style', 'change', 'parts'], end: 'first'},
     {k: 'second', t: '조건 다듬기',
@@ -10,8 +11,8 @@
   const CORE = ['when', 'site', 'lead', 'fix'];
   const grades = ['must', 'good', 'skip'];
   const answers = ['self', 'turn', 'unsure'];
-  const singles = ['stay', 'size', 'expand', 'budget', 'way', 'floor', 'type', 'ladder', 'builtin'];
-  const multiples = ['has', 'spot', 'value', 'sick', 'style', 'change', 'parts'];
+  const singles = ['stay', 'size', 'budget', 'way', 'floor', 'type', 'ladder', 'builtin'];
+  const multiples = ['has', 'spot', 'value', 'sick', 'style', 'parts'];
   const oldFields = [
     'way', 'stay', 'size', 'expand', 'has', 'spot',
     'value', 'people', 'built', 'budget', 'last'
@@ -23,13 +24,11 @@
     size: ['10', '20', '30', '40', '50'],
     floor: ['low', 'mid', 'high'],
     spot: ['top', 'piloti', 'end'],
-    expand: ['yes', 'no', 'plan'],
     ladder: ['yes', 'no', 'check'],
     sick: ['mold', 'dew', 'leak', 'rust', 'crack', 'draft', 'power', 'noise', 'none'],
     fixed: ['all', 'part', 'none', 'unsure'],
     value: ['store', 'move', 'warm', 'quiet', 'clean', 'look', 'cost'],
-    style: ['bright', 'wood', 'stone', 'cream', 'dark', 'color', 'unsure'],
-    change: ['extend', 'wall', 'open', 'kitchen', 'none', 'think'],
+    style: ['minimal', 'natural', 'french', 'steel', 'midcentury', 'vintage', 'industrial', 'hanok', 'bright', 'wood', 'stone', 'cream', 'dark', 'color', 'unsure'],
     parts: ['tap', 'handle', 'switch', 'light', 'middoor', 'lock', 'mirror',
       'floor', 'tile', 'counter', 'paper', 'film', 'unsure'],
     builtin: ['yes', 'no', 'unsure'],
@@ -64,7 +63,7 @@
     !v.startsWith('0000') && Number.isFinite(Date.parse(v)) &&
     new Date(v).toISOString().slice(0, 10) === v;
 
-  function emptyV3() {
+  function baseAnswers() {
     return {
       mbti: '',
       people: null,
@@ -79,7 +78,6 @@
       date: '',
       floor: '',
       spot: [],
-      expand: '',
       ladder: '',
       sick: [],
       fixed: '',
@@ -99,10 +97,10 @@
 
   function empty() {
     return {
-      ...emptyV3(),
+      ...baseAnswers(),
       price: null,
       style: [],
-      change: [],
+      change: {},
       parts: [],
       builtin: '',
       fit: {},
@@ -110,7 +108,7 @@
     };
   }
 
-  const thirdFields = Object.keys(emptyV3());
+  const thirdFields = [...Object.keys(baseAnswers()), 'expand'];
   const fields = Object.keys(empty());
 
   function bucket(area) {
@@ -129,15 +127,16 @@
       case 'size':
         return a.area !== null || a.size !== '';
       case 'place':
-        return a.floor !== '' || a.spot.length > 0 || a.expand !== '' || a.ladder !== '';
+        return a.floor !== '' || a.spot.length > 0 || a.ladder !== '';
       case 'sick':
         return a.sick.length > 0;
       case 'fixed':
         return a.fixed !== '' || Object.keys(a.last).length > 0;
       case 'money':
         return a.budget !== null || a.spare !== null || a.price !== null || Object.keys(a.money).length > 0;
-      case 'style':
       case 'change':
+        return Object.keys(a.change).length > 0;
+      case 'style':
         return a[step].length > 0;
       case 'parts':
         return a.parts.length > 0 || a.builtin !== '';
@@ -154,18 +153,56 @@
     }
   }
 
+  const changes = {
+    living: '거실 발코니 확장', room: '방·주방 발코니 확장', open: '벽 트기', wall: '가벽 세우기',
+    kitchen: '주방 배치 바꾸기', bath: '욕실 배치 바꾸기', door: '문 옮기기'
+  };
+  const balconies = ['living', 'room'];
+  const historyNeeded = a => [...balconies, 'open'].some(k => a.change[k] === 'done');
+  const demolition = a => [...balconies, 'open', 'door'].some(k => a.change[k] === 'want');
+  const wanted = a => Object.keys(changes).filter(k => a.change[k] === 'want');
+  const validChange = c => object(c) && Object.entries(c).every(([k, v]) =>
+    own(changes, k) && ['done', 'want', 'keep'].includes(v));
+
+  function keepRest(change) {
+    const result = {...change};
+    for (const key of Object.keys(changes)) result[key] ??= 'keep';
+    return result;
+  }
+
+  function migrateChange(a, old) {
+    const {expand} = a;
+    if (!['', 'yes', 'no', 'plan'].includes(expand) ||
+        !unique(old, k => ['extend', 'wall', 'open', 'kitchen', 'none', 'think'].includes(k)) ||
+        (old.length > 1 && old.some(k => k === 'none' || k === 'think'))) return false;
+    delete a.expand;
+    const c = {};
+    if (expand === 'yes') c.living = 'done';
+    if (expand === 'no') c.living = c.room = 'keep';
+    if (expand === 'plan') c.living = 'want';
+    for (const k of old) {
+      if (k === 'extend') c[c.living === 'done' ? 'room' : 'living'] = 'want';
+      else if (k !== 'think' && k !== 'none') c[k] = 'want';
+    }
+    a.change = old.includes('none') ? keepRest(c) : c;
+    return true;
+  }
+
   function upgrade(saved, ask) {
     if (!object(saved) || !validSum(saved.sum)) return null;
-    if (saved.v === 3 || saved.v === 4) {
-      if (!exact(saved, ['v', 'a', 'sum', 'on', 'seen']) ||
-          !exact(saved.a, saved.v === 3 ? thirdFields : fields) || !Array.isArray(saved.on) ||
-          !Array.isArray(saved.seen)) return null;
+    if ([3, 4, VERSION].includes(saved.v)) {
+      const keys = saved.v === 3 ? thirdFields : saved.v === 4 ? [...fields, 'expand'] : fields;
+      if (!exact(saved, ['v', 'a', 'sum', 'on', 'seen']) || !exact(saved.a, keys) ||
+          !Array.isArray(saved.on) || !Array.isArray(saved.seen)) return null;
       const next = structuredClone(saved);
-      if (next.v === 4) return next;
-      next.v = 4;
-      next.a = {...empty(), ...next.a};
-      next.seen = next.seen.filter(step => STEPS.includes(step));
-      if (answered(next.a, 'size') && !next.seen.includes('size')) next.seen.push('size');
+      if (next.v === VERSION) return validChange(next.a.change) ? next : null;
+      if (!migrateChange(next.a, next.v === 4 ? next.a.change : [])) return null;
+      if (next.v === 3) {
+        next.a = {...empty(), ...next.a};
+        next.seen = next.seen.filter(step => STEPS.includes(step));
+        if (answered(next.a, 'size') && !next.seen.includes('size')) next.seen.push('size');
+      }
+      next.v = VERSION;
       return next;
     }
     if (saved.v !== 1 && saved.v !== 2) return null;
@@ -178,6 +215,7 @@
     if (saved.v === 2 && (!Array.isArray(old.family) || !object(old.pick))) return null;
 
     const a = {...empty(), ...structuredClone(old)};
+    if (!migrateChange(a, [])) return null;
     if (a.spot.includes('low')) {
       a.floor = 'low';
       a.spot = a.spot.filter(v => v !== 'low');
@@ -197,7 +235,7 @@
     }
 
     return {
-      v: 4,
+      v: VERSION,
       a,
       sum: {...saved.sum},
       on: [],
@@ -207,7 +245,7 @@
 
   function valid(saved, data, year) {
     if (!exact(saved, ['v', 'a', 'sum', 'on', 'seen']) ||
-        saved.v !== 4 || !validSum(saved.sum) || !exact(saved.a, fields)) return false;
+        saved.v !== VERSION || !validSum(saved.sum) || !exact(saved.a, fields)) return false;
 
     const a = saved.a;
     const works = new Map(data.works.map(w => [w.k, w]));
@@ -222,14 +260,14 @@
     if (typeof a.mbti !== 'string' || (a.mbti !== '' &&
         (a.mbti === '----' || !/^[EI-][SN-][TF-][JP-]$/.test(a.mbti)))) return false;
 
-    if (!['stay', 'type', 'plan', 'size', 'floor', 'expand', 'ladder', 'fixed', 'way', 'builtin']
+    if (!['stay', 'type', 'plan', 'size', 'floor', 'ladder', 'fixed', 'way', 'builtin']
       .every(k => option(k, a[k]))) return false;
     if (!multiples.every(group)) return false;
     if (a.plan !== '' && !['apt', 'mixed'].includes(a.type)) return false;
     if (a.sick.includes('none') && a.sick.length !== 1) return false;
     if (a.style.includes('unsure') && a.style.length !== 1) return false;
     if (a.parts.includes('unsure') && a.parts.length !== 1) return false;
-    if (a.change.length > 1 && (a.change.includes('none') || a.change.includes('think'))) return false;
+    if (!validChange(a.change)) return false;
 
     if (a.people !== null && (!integer(a.people) || a.people < 1)) return false;
     if (!Array.isArray(a.family) || a.family.length > 8 ||
@@ -300,6 +338,12 @@
       const fixed = ok => ({ok, fields: []});
       const previous = part && own(last, part) ? last[part] : null;
       const repaired = integer(previous) && previous > 0;
+
+      if (kind === 'change') {
+        const keys = part === 'extend' ? balconies : [part];
+        if (keys.some(k => list(want).includes(a.change[k]))) return fixed(true);
+        return keys.every(k => own(a.change, k)) ? fixed(false) : unknown('change');
+      }
 
       if (kind === 'done') {
         if (!repaired && previous !== false) return unknown(field);
@@ -474,10 +518,10 @@
         selected.filter(row => row.tax === 'repair').length > selected.length / 2) {
       warnings.push({k: 'short', t: '짧게 살거나 세를 줄 집은 마감에 쓴 돈을 돌려받기 어려울 수 있음'});
     }
-    if (a.change.includes('extend') && a.expand === 'yes') {
-      warnings.push({k: 'extend', t: '이미 확장한 집인지 확인 필요'});
+    if (historyNeeded(a)) {
+      warnings.push({k: 'extend', t: '이미 바꾼 구조의 허가 기록 확인 필요'});
     }
-    if (a.change.includes('open')) {
+    if (a.change.open === 'want' || a.change.door === 'want') {
       warnings.push({k: 'open', t: '철거할 벽이 내력벽인지 확인 필요'});
     }
     if (a.built !== null && year - a.built >= 20 &&
@@ -521,7 +565,6 @@
   // on에는 추천을 포함해 최종으로 고른 공사만 들어 있다.
   function checks(a, on, rows, year = new Date().getFullYear()) {
     const has = (...keys) => keys.some(k => on.includes(k));
-    const change = k => a.change.includes(k);
     const kitchen = has('kitchen', 'counter', 'sink', 'ktile', 'tallunit', 'builtin', 'circuit', 'hood');
     const bath = has('bath', 'bathtile', 'sanit', 'tub', 'waterproofing', 'screen', 'niche', 'bathceil');
     const builtIn = a.builtin === 'yes';
@@ -530,13 +573,13 @@
     const add = (key, reason, step = 'pick') => items.push({key, reason, step});
 
     // 앞에서부터 여섯 장만 펼친다. 허가·안전 → 물과 결로 → 치수와 시공 → 예산.
-    // 확장은 구조 변경, 우리 집 답, 진행할 공사 어디에서 골라도 벽과 허가를 확인한다.
-    const extend = change('extend') ? 'change' : a.expand === 'plan' ? 'place' : has('extend') ? 'pick' : '';
-    if (change('open') || extend || change('kitchen')) {
-      const why = change('open') ? '벽 트기를' : extend ? '발코니 확장을' : '주방 동선 변경을';
-      add('wall', why + ' 골라서 나왔어요', change('open') ? 'change' : extend || 'change');
-    }
+    const extend = balconies.some(k => a.change[k] === 'want') ? 'change' : has('extend') ? 'pick' : '';
+    const walls = wanted(a).filter(k => k !== 'wall').map(k => changes[k]);
+    const from = walls.length ? 'change' : 'pick';
+    if (extend === 'pick') walls.push('발코니 확장');  // 진행할 공사에서만 골라도 헐 벽을 먼저 본다
+    if (walls.length) add('wall', walls.join(', ') + ' 항목을 골라서 나왔어요', from);
     if (extend) add('permit', '발코니 확장을 골라서 나왔어요', extend);
+    if (historyNeeded(a)) add('history', '이미 바꾼 구조가 있어요', 'change');
     if (a.built !== null && year - a.built >= 20 && bath) {
       add('pipe', '준공한 지 20년 이상이고 욕실 공사를 골랐어요');
     }
@@ -596,7 +639,21 @@
     return saved && valid(saved, data, year) ? saved : null;
   }
 
+  function mergeMap(base, patch, remote) {
+    const out = {...remote};
+    for (const k of new Set([...Object.keys(base), ...Object.keys(patch)])) {
+      if (JSON.stringify(base[k]) === JSON.stringify(patch[k])) continue;
+      if (object(patch[k]) && object(remote[k])) {
+        // 같은 자재의 선택과 메모를 서로 다른 창에서 바꿀 수 있다.
+        out[k] = mergeMap(base[k] ?? {pick: '', memo: '', done: false}, patch[k], remote[k]);
+      } else if (own(patch, k)) out[k] = patch[k];
+      else delete out[k];
+    }
+    return out;
+  }
+
   const survey = {
+    VERSION, changes, wanted, demolition, keepRest, mergeMap,
     STAGES, STEPS, CORE, empty, upgrade, valid, grade, picked, chosen,
     move, bundle, within, moveAll, bucket, way, money, guide, warn, checks, specs, load,
     line, won, answered

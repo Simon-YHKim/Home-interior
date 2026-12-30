@@ -38,7 +38,7 @@
   const progress = root.querySelector('.st-progress');
   const narrow = matchMedia('(max-width: 30em)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const single = {sick: ['none'], style: ['unsure'], change: ['none', 'think'], parts: ['unsure']};
+  const single = {sick: ['none'], style: ['unsure'], parts: ['unsure']};
   const undoMembers = [];
   const invalid = new Set();
   const deferred = new Set();
@@ -90,7 +90,7 @@
   }
 
   function saved(s) {
-    return {v: 4, a: s.a, sum: s.sum, on: s.on, seen: s.seen};
+    return {v: S.VERSION, a: s.a, sum: s.sum, on: s.on, seen: s.seen};
   }
 
   function checked(a, seen) {
@@ -129,11 +129,11 @@
     const next = S.upgrade(original, ask);
     if (!next || !S.valid(next, data, year)) throw new Error();
     const a = copy(next.a);
-    // 다른 창에서 받은 v4의 빈 값은 선택 해제다.
-    if ((initial && (!a.way || storedWay())) || (original.v !== 4 && !a.way)) a.way = currentWay();
+    // 다른 창에서 받은 v5의 빈 값은 선택 해제다.
+    if ((initial && (!a.way || storedWay())) || (original.v !== S.VERSION && !a.way)) a.way = currentWay();
     const result = checked(a, next.seen);
     if (!result) throw new Error();
-    return {result, migrated: original.v !== 4 || !same(original, saved(result))};
+    return {result, migrated: original.v !== S.VERSION || !same(original, saved(result))};
   }
 
   function latest(initial = false) {
@@ -170,19 +170,6 @@
     }
   }
 
-  function mergeMap(base, patch, remote) {
-    const out = {...remote};
-    for (const k of new Set([...Object.keys(base), ...Object.keys(patch)])) {
-      if (same(base[k], patch[k])) continue;
-      if (object(patch[k]) && object(remote[k])) {
-        // 같은 자재의 선택과 메모를 서로 다른 창에서 바꿀 수 있다.
-        out[k] = mergeMap(base[k] ?? {pick: '', memo: '', done: false}, patch[k], remote[k]);
-      } else if (own(patch, k)) out[k] = patch[k];
-      else delete out[k];
-    }
-    return out;
-  }
-
   function compatible(k, list, added) {
     if (!single[k] || !added) return list;
     return single[k].includes(added) ? [added] : list.filter(v => !single[k].includes(v));
@@ -206,7 +193,7 @@
       const old = byId(base, p.id);
       const local = byId(patch, p.id);
       if (old && !local) continue;
-      out.push(old && local ? mergeMap(old, local, p) : p);
+      out.push(old && local ? S.mergeMap(old, local, p) : p);
     }
     for (const p of patch) {
       if (!byId(base, p.id) && !byId(out, p.id)) out.push(p);
@@ -231,7 +218,7 @@
         const letters = [...there].map((v, i) => (was[i] === now[i] ? v : now[i])).join('');
         a.mbti = letters === '----' ? '' : letters;
       } else if (object(local[k]) && object(base[k]) && object(remote[k])) {
-        a[k] = mergeMap(base[k], local[k], remote[k]);
+        a[k] = S.mergeMap(base[k], local[k], remote[k]);
       } else if (k === 'family') {
         a.family = mergeFamily(base.family, local.family, remote.family);
       } else if (Array.isArray(local[k])) {
@@ -1038,17 +1025,101 @@
     drawing.setAttribute('aria-label', [data.options.plan[a.plan], '평면 예시'].filter(Boolean).join(' '));
   }
 
+  function stylePreview(art, key) {
+    const box = $('art-style');
+    const note = $('style-note');
+    box.replaceChildren();
+    note.replaceChildren();
+    if (!art) return;
+    const style = data.styles[key];
+    const picture = art.cloneNode(true);
+    if (!style) {
+      box.append(picture);
+      return;
+    }
+    // 카드의 바깥으로 이어진 무늬가 설명을 가리지 않도록 원래 그림의 경계를 유지한다.
+    const room = svg(box, 'svg', {viewBox: '0 -24 240 186', 'font-size': 11, fill: ink,
+      role: 'img', 'aria-label': style.look.join(', ')});
+    picture.setAttribute('height', 136);
+    room.append(picture);
+    const [points, [from, to, item, mm]] = data.marks[key];
+    points.forEach(([corner, x, y], i) => {
+      const left = corner % 2 === 0;
+      const top = corner < 2;
+      const start = left ? 60 : 180;
+      const d = `M${start} ${top ? -6 : 143}V${top ? 0 : 136}L${x} ${y}`;
+      path(room, d, 'white', 2.5);
+      path(room, d, face, 1);
+      circle(room, x, y, 2.8, face, {stroke: 'white'});
+      label(room, start, top ? -11 : 157, style.look[i]);
+    });
+    path(room, `M${from} 138v8m0-4H${to}m0-4v8`, ink, 1);
+    label(room, (from + to) / 2, 158, `${item} ${mm.toLocaleString('ko-KR')} mm`, 'eg');
+    if (key === 'steel') note.append(el('p', '쇠테리어: 스테인리스 같은 금속으로 꾸미는 스타일'));
+    if (style.check) {
+      const link = el('a', '먼저 확인할 것 · ' + style.check);
+      link.href = style.href;
+      note.append(link);
+    }
+    note.append(el('p', '그림의 치수(mm)는 예시입니다'));
+  }
+
   function paintWish() {
     const selected = state.a[current];
     const last = selected.at(-1);
     const group = document.getElementById(current);
     const input = group.querySelector(`input[name="${current}"][value="${last}"]`);
-    const art = input?.parentElement.querySelector('svg') || group.querySelector('.st-card svg');
-    $('art-' + current).replaceChildren(art.cloneNode(true));
+    const art = input?.parentElement.querySelector('svg');
+    if (current === 'style') stylePreview(art || group.querySelector('.st-card svg'), last || Object.keys(data.styles)[0]);
+    else $('art-' + current).replaceChildren((art || group.querySelector('.st-card svg')).cloneNode(true));
     const label = data.options[current][last];
-    const caption = single[current].includes(last) ? label :
-      last ? `${label} · ${selected.length}개 선택` : '그림을 고르면 크게 보여 드려요.';
+    // 스타일과 색·재질은 따로 센다
+    const kind = k => current === 'style' && k in data.styles;
+    const count = selected.filter(k => kind(k) === kind(last)).length;
+    const caption = !last ? '그림을 고르면 크게 보여 드려요.' :
+      count > 1 ? `${label} · ${count}개 선택` : label;
     write('caption-' + current, caption);
+  }
+
+  const changeRows = all('#change [data-change]');
+  let latestChange = '';
+  for (const row of changeRows) {
+    const key = row.dataset.change;
+    for (const button of all('button', row)) {
+      button.onclick = () => {
+        const change = {...state.a.change};
+        if (change[key] === button.value) delete change[key];
+        else change[key] = button.value;
+        latestChange = key;
+        set({change});
+      };
+    }
+  }
+
+  $('keep').onclick = () => {
+    // 다른 창에서 방금 고른 답까지 읽고 정말 비어 있는 곳만 채운다
+    const disk = locked ? null : latest();
+    set({change: S.keepRest((disk?.result || state).a.change)});
+  };
+
+  function paintChange() {
+    const {change} = state.a;
+    const counts = {want: 0, done: 0, keep: 0};
+    for (const row of changeRows) {
+      const key = row.dataset.change;
+      const value = change[key];
+      const zone = document.getElementById('cz-' + key);
+      zone.dataset.state = value || '';
+      zone.classList.toggle('latest', latestChange === key);
+      if (value) counts[value]++;
+      for (const button of all('button', row)) {
+        button.setAttribute('aria-pressed', String(value === button.value));
+      }
+    }
+    $('keep').disabled = Object.keys(change).length === changeRows.length;
+    write('change-want', `변경 ${counts.want}곳`);
+    write('change-done', `이미 되어 있음 ${counts.done}곳`);
+    write('change-keep', `유지 ${counts.keep}곳`);
   }
 
   function paintPlace() {
@@ -1104,7 +1175,7 @@
     path(p, 'M181 242v10m0 -5H213m0 -5v10', ink, 1.5);
     label(p, 222, 252, '창 폭 1,800 mm', 'eg', 'start');
     const notes = [data.options.floor[a.floor], ...a.spot.map(k => data.options.spot[k]),
-      a.ladder ? '사다리차 ' + data.options.ladder[a.ladder] : '', data.options.expand[a.expand]].filter(Boolean);
+      a.ladder ? '사다리차 ' + data.options.ladder[a.ladder] : ''].filter(Boolean);
     write('place-note', notes.join(' · ') || '층과 위치를 고르면 건물에 표시해요.');
     p.setAttribute('aria-label', notes.join(', ') || '건물과 사다리차의 예시');
   }
@@ -1285,9 +1356,20 @@
     }
   }
 
+  function paintHouse() {
+    const home = $('home');
+    if (home.querySelector('svg')) return;
+    const house = document.querySelector('#sick .st-house svg').cloneNode(true);
+    for (const pin of home.querySelectorAll('.pin.must')) {
+      for (const cell of house.querySelectorAll(`[data-room="${pin.dataset.room}"]`)) cell.classList.add('must');
+    }
+    home.firstElementChild.prepend(house);
+  }
+
   const painters = {
+    record: paintHouse,
     who: paintWho, family: paintFamily, home: paintHome, size: paintHome, place: paintPlace, sick: paintSick,
-    style: paintWish, change: paintWish, parts: paintWish,
+    style: paintWish, change: paintChange, parts: paintWish,
     fixed: paintFixed, money: paintMoney, value: paintValue, visit: paintVisit,
   };
 
@@ -1363,7 +1445,7 @@
       }
     });
     if (announce && changed.length) write('announce', changed.join(', '));
-    const target = {spare: 'money', over: 'money', short: 'money', extend: 'place', open: 'change'};
+    const target = {spare: 'money', over: 'money', short: 'money', extend: 'change', open: 'change'};
     const links = warnings.map(({k, t}) => {
       const link = el('a', t);
       const step = target[k] || 'pick';
