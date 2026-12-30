@@ -22,6 +22,9 @@
   const grades = ['must', 'good', 'skip'];
   const sides = ['on', 'off'];
   const names = { on: '추천 공사', off: '나머지 공사' };
+  const tax = { capital: '양도세 경비 인정 가능', repair: '단순 수선(경비 불인정)', check: '인정 여부 확인 필요' };
+  const toast = byId('wb-toast');
+  const lines = byId('wb-lines').querySelector('path');
   const ways = { turn: '턴키', self: '셀프·반셀프' };
   const pills = new Map();
   const groupButtons = new Map();
@@ -37,11 +40,14 @@
   let drag = null;
   let blockedClick = null;
   let flight = null;
-  let frame = 0;
+  let tab = 'on';
+  let toastTimer;
+  let linked = '';
 
   sides.forEach(side => {
     lanes[side] = {
       box: board.querySelector('[data-side="' + side + '"]'),
+      tab: byId('wb-tab-' + side),
       list: byId('wb-list-' + side),
       cloud: byId('wb-cloud-' + side),
       count: byId('wb-count-' + side),
@@ -130,6 +136,7 @@
     const title = button('wb-title');
     const must = element('span', 'wb-must', '꼭');
     const text = element('span', 'wb-title-text', row.t);
+    const relation = element('span', 'wb-relation');
     const move = button('wb-move');
     const horizontal = element('span', 'wb-horizontal');
     const vertical = element('span', 'wb-vertical');
@@ -142,12 +149,12 @@
     pill.style.setProperty('--wb-delay', -(hash % 599 / 100) + 's');
     title.setAttribute('aria-controls', 'wb-detail');
     title.setAttribute('aria-describedby', 'wb-help');
-    title.append(must, text);
+    title.append(must, text, relation);
     horizontal.setAttribute('aria-hidden', 'true');
     vertical.setAttribute('aria-hidden', 'true');
     move.append(horizontal, vertical);
     pill.append(title, move);
-    const item = { pill, title, text, must, move, horizontal, vertical };
+    const item = { pill, title, text, relation, must, move, horizontal, vertical };
     pills.set(row.k, item);
     return item;
   }
@@ -158,13 +165,20 @@
     item.pill.dataset.grade = row.grade;
     item.pill.classList.toggle('wb-open', active === row.k);
     item.title.setAttribute('aria-expanded', String(active === row.k));
-    item.title.setAttribute('aria-label', row.t + ', ' + data.grades[row.grade]);
+    const parts = survey.bundle(state.rows, row.k);
+    const parent = rows.get(survey.within(state.rows, row.k));
+    const count = parts.filter(k => sideOf(rows.get(k)) === side).length;
+    const relation = parent ? parent.t + '에 포함' : !parts.length ? '' :
+      count === parts.length ? '공사 ' + count + '개 포함' :
+        parts.length + '개 중 ' + count + '개 포함';
+    item.relation.textContent = relation;
+    item.title.setAttribute('aria-label', [row.t, data.grades[row.grade], relation].filter(Boolean).join(', '));
     item.title.setAttribute('aria-keyshortcuts',
       narrow.matches ? 'ArrowLeft ArrowRight ArrowUp ArrowDown' : 'ArrowLeft ArrowRight');
     item.text.textContent = row.t;
     item.must.hidden = row.grade !== 'must';
     item.horizontal.textContent = on ? '→' : '←';
-    item.vertical.textContent = on ? '↓' : '↑';
+    item.vertical.textContent = on ? '−' : '＋';
     item.move.setAttribute('aria-label',
       row.t + objectParticle(row.t) + ' ' + names[other(side)] + '로 옮기기');
     return item.pill;
@@ -180,18 +194,67 @@
       .map(item => item.row);
   }
 
+  function selectTab(side) {
+    tab = side;
+    sides.forEach(key => {
+      const lane = lanes[key];
+      const selected = key === tab;
+      lane.tab.tabIndex = selected ? 0 : -1;
+      lane.tab.setAttribute('aria-selected', String(selected));
+      lane.box.hidden = narrow.matches && !selected;
+      lane.box.setAttribute('role', narrow.matches ? 'tabpanel' : 'region');
+      lane.box.setAttribute('aria-labelledby', narrow.matches ? lane.tab.id : 'wb-heading-' + key);
+    });
+  }
+
+  sides.forEach(side => {
+    const lane = lanes[side];
+    lane.tab.addEventListener('click', () => {
+      if (active) openDetail(active);
+      selectTab(side);
+      highlight(null);
+    });
+    lane.tab.addEventListener('keydown', event => {
+      const next = { ArrowRight: other(side), ArrowLeft: other(side), Home: 'on', End: 'off' }[event.key];
+      if (!next) return;
+      event.preventDefault();
+      lanes[next].tab.click();
+      lanes[next].tab.focus({ preventScroll: true });
+    });
+    lane.list.addEventListener('scroll', () => {
+      if (!lane.list.scrollTop && lane.cloud.style.minHeight) {
+        // 스크롤 중 끝에 붙인 공사도 원래 순서로 돌린다.
+        const focused = document.activeElement;
+        drawBoard();
+        if (lane.cloud.contains(focused)) focused.focus({ preventScroll: true });
+      }
+      if (linked) connect();
+    });
+  });
+
+  function clearSpace(lane) {
+    lane.cloud.style.minHeight = '';
+    lane.cloud.querySelectorAll('.wb-space').forEach(node => node.remove());
+  }
+
   function drawBoard() {
     const query = normal(search.value);
     const total = { on: 0, off: 0 };
     const visible = { on: 0, off: 0 };
-    const next = {
-      on: lanes.on.cloud.firstElementChild,
-      off: lanes.off.cloud.firstElementChild
-    };
-    const savedScroll = {
-      on: lanes.on.list.scrollTop,
-      off: lanes.off.list.scrollTop
-    };
+    const next = {};
+    const fixed = {};
+    selectTab(tab);
+    sides.forEach(side => {
+      const { list, cloud } = lanes[side];
+      fixed[side] = list.scrollTop > 0;
+      if (fixed[side]) {
+        // 마지막 행을 옮겨도 브라우저가 스크롤 범위를 줄이지 않게 한다.
+        cloud.style.minHeight = list.scrollTop + list.clientHeight + 'px';
+      } else {
+        clearSpace(lanes[side]);
+      }
+      next[side] = cloud.firstElementChild;
+    });
 
     updateGroups();
     pills.forEach((item, key) => {
@@ -208,12 +271,28 @@
       total[side] += 1;
       if (show) visible[side] += 1;
       pill.hidden = !show;
-      // 반대 칸으로 옮겨 가는 알약이 그 칸의 기준점이면 기준점을 다음 알약으로 넘긴다
-      if (pill === next[other(side)]) next[other(side)] = pill.nextElementSibling;
-      if (pill !== next[side]) {
-        lanes[side].cloud.insertBefore(pill, next[side]);
+      const from = other(side);
+      if (pill.parentElement === lanes[from].cloud) {
+        if (pill === next[from]) next[from] = pill.nextElementSibling;
+        // 화면 위에서 빠지는 묶음의 자리는 맨 위로 돌아갈 때까지 남긴다.
+        if (fixed[from] && show && pill.getBoundingClientRect().top < lanes[from].list.getBoundingClientRect().top) {
+          const space = element('div', 'wb-space');
+          space.dataset.space = row.k;
+          space.style.height = pill.getBoundingClientRect().height + 'px';
+          pill.before(space);
+        }
       }
-      next[side] = pill.nextElementSibling;
+      if (fixed[side]) {
+        const cloud = lanes[side].cloud;
+        if (pill.parentElement !== cloud) {
+          const space = cloud.querySelector('[data-space="' + row.k + '"]');
+          if (space) space.replaceWith(pill);
+          else cloud.append(pill);
+        }
+      } else {
+        if (pill !== next[side]) lanes[side].cloud.insertBefore(pill, next[side]);
+        next[side] = pill.nextElementSibling;
+      }
     });
 
     sides.forEach(side => {
@@ -221,11 +300,12 @@
       lane.count.textContent = total[side];
       lane.empty.hidden = visible[side] !== 0;
       if (!visible[side]) {
+        clearSpace(lane);
         lane.empty.textContent = total[side]
           ? '조건에 맞는 공사가 없어요.'
           : '여기로 공사를 옮겨 주세요.';
       }
-      lane.list.scrollTop = savedScroll[side];
+      lane.tab.textContent = names[side] + ' ' + total[side];
     });
 
     const hiddenOn = total.on - visible.on;
@@ -236,8 +316,53 @@
       : '전체 공사 ' + state.rows.length + '개';
     reset.disabled = Object.keys(state.a.pick).length === 0;
     undo.disabled = !lastMove;
+    if (!lastMove) toast.hidden = true;
     drawDetail();
+    highlight(board.querySelector('.wb-pill:focus-within') || board.querySelector('.wb-pill:hover'));
   }
+
+  function highlight(pill) {
+    const key = pill?.dataset.key;
+    const parent = key && (survey.within(state.rows, key) || key);
+    const parts = parent ? survey.bundle(state.rows, parent) : [];
+    const next = parts.length ? parent : '';
+    if (linked === next) {
+      if (linked) connect();
+      return;
+    }
+    linked = next;
+    pills.forEach(({ pill }, k) => {
+      pill.classList.toggle('wb-linked', k === linked || parts.includes(k));
+    });
+    connect();
+  }
+
+  function connect() {
+    const box = board.getBoundingClientRect();
+    const x = narrow.matches ? 4 : board.clientWidth / 2;
+    const ys = [];
+    let path = '';
+    // 가로선은 글자를 피해서 각 행 위의 틈으로 보낸다.
+    board.querySelectorAll('.wb-linked').forEach(pill => {
+      const r = pill.getBoundingClientRect();
+      const list = pill.closest('.wb-list').getBoundingClientRect();
+      if (!r.width || r.top < list.top || r.top >= list.bottom) return;
+      const y = r.top - box.top - 3;
+      ys.push(y);
+      path += 'M' + x + ' ' + y + 'H' + (r.left - box.left + r.width / 2) + 'v3';
+    });
+    if (ys.length) path += 'M' + x + ' ' + Math.min(...ys) + 'V' + Math.max(...ys);
+    lines.setAttribute('d', path);
+  }
+
+  function highlightTarget(event) {
+    highlight(event.target.closest('.wb-pill'));
+  }
+  board.addEventListener('pointerover', highlightTarget);
+  board.addEventListener('pointerleave', () => highlight(board.querySelector('.wb-pill:focus-within')));
+  board.addEventListener('focusin', highlightTarget);
+  board.addEventListener('focusout', () => highlight(board.querySelector('.wb-pill:hover')));
+  window.addEventListener('resize', () => { if (linked) connect(); });
 
   function drawDetail() {
     const row = rows.get(active);
@@ -256,9 +381,26 @@
     const hit = byId('wb-hit');
     hit.hidden = !row.hit;
     hit.textContent = !row.hit ? '' : row.grade === 'skip'
-      ? '우리 집 답에 맞춰 빼도 되는 공사로 나눴어요.'
-      : '우리 집 답에 맞춰 추천에 넣었어요.';
+      ? '답한 내용에 맞춰 나머지 공사로 나눴어요.'
+      : '답한 내용에 맞춰 추천 공사에 넣었어요.';
     byId('wb-reason').textContent = row.why;
+    const c = row.cost;
+    const source = c && element('a', '', c.src);
+    if (c) Object.assign(source, {href: c.url, target: '_blank', rel: 'noopener noreferrer'});
+    const price = c ? [' · ' + c.low.toLocaleString('ko-KR') + '~' + c.high.toLocaleString('ko-KR') + c.unit + ' · 기준 ' + c.base + ' · 출처 ',
+      source, ' · 기준일 ' + c.date] : [' · 시세 확인 필요'];
+    const label = (row.tax === 'capital' ? '' : '양도세 ') + tax[row.tax];
+    byId('wb-facts').replaceChildren(element('strong', '', label),
+      ...price, '. 지역·자재·시기에 따라 차이가 커요.');
+    const related = byId('wb-related');
+    related.hidden = !row.with.length;
+    related.replaceChildren('함께 볼 공사 ');
+    row.with.forEach(key => {
+      const work = rows.get(key);
+      const link = element('a', '', work.t);
+      link.href = work.href;
+      related.append(link, ' ');
+    });
 
     const options = row.kinds || [];
     kinds.hidden = !options.length;
@@ -306,10 +448,11 @@
     if (active && !matches(rows.get(active), normal(search.value))) {
       active = '';
     }
-    drawBoard();
     sides.forEach(side => {
+      clearSpace(lanes[side]);
       lanes[side].list.scrollTop = 0;
     });
+    drawBoard();
   }
 
   groups.addEventListener('click', event => {
@@ -392,7 +535,8 @@
     if (reduced.matches || paused || !first || !first.width ||
         !pill.animate || pill.hidden) return;
     const last = pill.getBoundingClientRect();
-    if (!last.width) return;
+    const box = pill.closest('.wb-list').getBoundingClientRect();
+    if (!last.width || last.top < box.top || last.bottom > box.bottom) return;
     const copy = copyPill(pill, last);
     pill.classList.add('wb-arriving');
     const animation = copy.animate([
@@ -418,36 +562,53 @@
     }
     item.title.focus({ preventScroll: true });
     const target = item.pill.getBoundingClientRect();
-    if (target.top < 0 || target.bottom > window.innerHeight) {
-      item.pill.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
+    const toolbar = narrow.matches ? lanes[side].tab : groups.closest('.wb-toolbar');
+    const top = toolbar.getBoundingClientRect().bottom + 5;
+    const footer = byId('s-foot')?.getBoundingClientRect();
+    const bottom = Math.min(window.innerHeight, footer?.top ?? window.innerHeight) - 5;
+    if (target.top < top) window.scrollBy(0, target.top - top);
+    else if (target.bottom > bottom) window.scrollBy(0, target.bottom - bottom);
   }
 
-  function transfer(key, target, first, restoring) {
+  function transfer(key, target, first, keyboard = false, restore = false) {
     const row = rows.get(key);
-    if (!row) return;
     const from = sideOf(row);
     if (from === target) return;
     finishFlight();
     const origin = first || pills.get(key).pill.getBoundingClientRect();
-    const changed = survey.move(state.a, row, target === 'on');
+    const parts = survey.bundle(state.rows, key);
+    const count = parts.filter(k => sideOf(rows.get(k)) === from).length;
     const previous = lastMove;
-    lastMove = restoring ? null : { key, from, to: target };
-    if (start.set({ pick: changed.pick }) === false) {
+    const pick = restore ? { ...state.a.pick } :
+      survey.moveAll(state.a, state.rows, key, target === 'on').pick;
+    if (restore) {
+      // 되돌리기는 이 묶음의 예외만 돌려놓는다.
+      for (const k of [key, ...parts]) {
+        if (k in previous.pick) pick[k] = previous.pick[k];
+        else delete pick[k];
+      }
+    }
+    lastMove = restore ? null : { key, from, to: target, pick: state.a.pick, on: state.on };
+    if (start.set({ pick }) === false) {
       lastMove = previous;
       return;
     }
-    state = start.get();
-    rows = new Map(state.rows.map(item => [item.k, item]));
-    if (pills.get(key).pill.parentElement !== lanes[target].cloud) {
-      drawBoard();
+    if (keyboard) {
+      selectTab(target);
+      focusPill(key, target);
     }
-    undo.disabled = !lastMove;
-    focusPill(key, target);
     fly(pills.get(key).pill, origin);
-    const count = survey.chosen(state.a, state.rows).length;
-    announce(live, row.t + objectParticle(row.t) + ' ' + names[target] +
-      '로 옮겼어요. 추천 공사 ' + count + '개');
+    const title = count
+      ? row.t + (objectParticle(row.t) === '을' ? '과' : '와') + ' 공사 ' + count + '개를'
+      : row.t + objectParticle(row.t);
+    const message = restore ? '옮기기 전으로 되돌렸어요.' : title + ' 옮겼어요.';
+    announce(live, message + ' 추천 공사 ' + state.on.length + '개');
+    clearTimeout(toastTimer);
+    if (!restore) {
+      byId('wb-message').textContent = message;
+      toast.hidden = false;
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
+    }
   }
 
   board.addEventListener('click', event => {
@@ -460,7 +621,7 @@
       return;
     }
     if (event.target.closest('.wb-move')) {
-      transfer(key, other(sideOf(rows.get(key))));
+      transfer(key, other(sideOf(rows.get(key))), null, event.detail === 0 && event.isTrusted);
     } else if (event.target.closest('.wb-title')) {
       openDetail(key, event.detail === 0);
     }
@@ -477,9 +638,12 @@
     if (event.key === 'ArrowRight' || (narrow.matches && event.key === 'ArrowDown')) {
       target = 'off';
     }
+    if (event.target.closest('.wb-move') && ['Enter', ' '].includes(event.key)) {
+      target = other(sideOf(rows.get(pill.dataset.key)));
+    }
     if (!target) return;
     event.preventDefault();
-    if (!event.repeat) transfer(pill.dataset.key, target);
+    if (!event.repeat) transfer(pill.dataset.key, target, null, true);
   });
 
   reset.addEventListener('click', () => {
@@ -490,28 +654,32 @@
       return;
     }
     undo.disabled = true;
-    lanes.on.list.focus({ preventScroll: true });
+    lanes[tab].list.focus({ preventScroll: true });
     const current = start.get();
     const count = survey.chosen(current.a, current.rows).length;
     announce(live, '추천대로 되돌렸어요. 추천 공사 ' + count + '개');
   });
 
-  undo.addEventListener('click', () => {
+  undo.addEventListener('click', revert);
+  byId('wb-revert').addEventListener('click', revert);
+
+  function revert(event) {
     if (!lastMove) return;
     const { key, from } = lastMove;
     const row = rows.get(key);
     if (!row) return;
-    if (!matches(row, normal(search.value))) {
+    const keyboard = event.detail === 0 && event.isTrusted;
+    if (keyboard && !matches(row, normal(search.value))) {
       group = '';
       search.value = '';
       filterBoard();
     }
-    transfer(key, from, null, true);
-  });
+    transfer(key, from, null, keyboard, true);
+  }
 
   function laneAt(x, y) {
     for (const side of sides) {
-      const rect = lanes[side].box.getBoundingClientRect();
+      const rect = (narrow.matches ? lanes[side].tab : lanes[side].box).getBoundingClientRect();
       if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
         return side;
       }
@@ -524,6 +692,7 @@
     drag.target = side && side !== drag.from ? side : '';
     sides.forEach(key => {
       lanes[key].box.classList.toggle('wb-target', key === drag.target);
+      lanes[key].tab.classList.toggle('wb-target', key === drag.target);
     });
   }
 
@@ -533,32 +702,6 @@
     const y = drag.y - drag.offsetY;
     drag.copy.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     setTarget(laneAt(drag.x, drag.y));
-  }
-
-  function edgeSpeed(y, top, bottom) {
-    if (y < top || y > bottom) return 0;
-    if (y < top + 40) return -Math.ceil((top + 40 - y) / 4);
-    if (y > bottom - 40) return Math.ceil((y - bottom + 40) / 4);
-    return 0;
-  }
-
-  function autoScroll() {
-    if (!drag || !drag.copy) return;
-    const side = laneAt(drag.x, drag.y);
-    if (side) {
-      const list = lanes[side].list;
-      const rect = list.getBoundingClientRect();
-      const speed = edgeSpeed(drag.y, rect.top, rect.bottom);
-      if (speed) list.scrollTop += speed;
-    }
-    const boardRect = board.getBoundingClientRect();
-    const pageSpeed = edgeSpeed(drag.y, 0, window.innerHeight);
-    if ((pageSpeed < 0 && boardRect.top < 0) ||
-        (pageSpeed > 0 && boardRect.bottom > window.innerHeight)) {
-      window.scrollBy(0, pageSpeed);
-    }
-    positionDrag();
-    frame = requestAnimationFrame(autoScroll);
   }
 
   function beginDrag() {
@@ -580,7 +723,6 @@
       return;
     }
     positionDrag();
-    frame = requestAnimationFrame(autoScroll);
   }
 
   function endDrag() {
@@ -588,7 +730,6 @@
     const current = drag;
     drag = null;
     clearTimeout(current.timer);
-    cancelAnimationFrame(frame);
     if (current.handle.hasPointerCapture &&
         current.handle.hasPointerCapture(current.id)) {
       current.handle.releasePointerCapture(current.id);
@@ -598,6 +739,7 @@
     root.classList.remove('wb-dragging');
     sides.forEach(side => {
       lanes[side].box.classList.remove('wb-target');
+      lanes[side].tab.classList.remove('wb-target');
     });
   }
 
@@ -685,7 +827,7 @@
     const item = pills.get(active);
     if (!item) return;
     openDetail(active);
-    item.title.focus();
+    item.title.focus({ preventScroll: true });
   }
 
   byId('wb-close').addEventListener('click', closeDetail);
@@ -747,16 +889,17 @@
       const recommended = result.way === key;
       const chosen = selected === key;
       const card = byId('wb-way-' + key);
-      const choose = byId('wb-choose-' + key);
+      card.tabIndex = key === (selected || 'turn') ? 0 : -1;
       const reasons = recommended ? result.why.slice(0, 3) : [];
       card.classList.toggle('wb-recommended', recommended);
-      card.classList.toggle('wb-selected', chosen);
+      card.classList.toggle('wb-pulse', recommended && !selected);
+      card.setAttribute('aria-checked', String(chosen));
+      byId('wb-selected-' + key).hidden = !chosen;
       byId('wb-badge-' + key).hidden = !recommended;
       byId('wb-why-' + key).hidden = !reasons.length;
       drawTags(byId('wb-tags-' + key), reasons);
-      pressed(choose, chosen);
-      choose.textContent = chosen ? '골랐어요' : '이 방식으로 할게요';
     });
+    byId('wb-clear').disabled = !selected;
 
     // 좁은 화면에서는 카드가 위아래로 놓여 추천을 먼저 글로 알린다
     const line = byId('wb-result');
@@ -774,14 +917,30 @@
     byId('wb-always').textContent = data.parts.always;
   }
 
+  function chooseWay(value) {
+    if (start.set({ way: value }) === false) return;
+    announce(byId('wb-way-live'), value
+      ? ways[value] + objectParticle(ways[value]) + ' 골랐어요.'
+      : '공사 방식 선택을 풀었어요.');
+  }
+
+  byId('wb-clear').addEventListener('click', () => {
+    chooseWay('');
+    byId('wb-way-turn').focus({ preventScroll: true });
+  });
   Object.keys(ways).forEach(key => {
-    byId('wb-choose-' + key).addEventListener('click', () => {
-      const value = start.get().a.way === key ? '' : key;
-      if (start.set({ way: value }) === false) return;
-      if (IW.way.get() !== value) IW.way.set(value);
-      announce(byId('wb-way-live'), value
-        ? ways[value] + objectParticle(ways[value]) + ' 골랐어요.'
-        : '공사 방식 선택을 풀었어요.');
+    const card = byId('wb-way-' + key);
+    card.addEventListener('click', () => chooseWay(key));
+    card.addEventListener('keydown', event => {
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      const arrow = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key);
+      if (!arrow && !['Enter', ' '].includes(event.key)) return;
+      event.preventDefault();
+      const next = arrow ? (key === 'turn' ? 'self' : 'turn') : key;
+      chooseWay(next);
+      const target = byId('wb-way-' + next);
+      target.focus({ preventScroll: true });
+      if (arrow) target.scrollIntoView({ block: 'nearest' });
     });
   });
 
@@ -801,9 +960,13 @@
         !matches(rows.get(active), normal(search.value)))) {
       active = '';
     }
-    if (lastMove && (!rows.has(lastMove.key) ||
-        sideOf(rows.get(lastMove.key)) !== lastMove.to)) {
-      lastMove = null;
+    if (lastMove) {
+      // 묶음의 현재 칸과 이전 선택을 복원할 칸이 모두 그대로여야 한다.
+      const keys = [lastMove.key, ...survey.bundle(state.rows, lastMove.key)];
+      if (keys.some(k => !rows.has(k) || sideOf(rows.get(k)) !== lastMove.to ||
+          survey.picked(lastMove, rows.get(k)) !== lastMove.on.includes(k))) {
+        lastMove = null;
+      }
     }
     drawBoard();
     drawWay();

@@ -1,15 +1,17 @@
 (() => {
   'use strict';
 
-  const STEPS = [
-    'who', 'family', 'home', 'place', 'sick', 'fixed',
-    'money', 'value', 'visit', 'pick', 'way'
+  const STAGES = [
+    {k: 'first', t: '1차 상담', steps: ['home', 'size', 'money', 'style', 'change', 'parts'], end: 'first'},
+    {k: 'second', t: '조건 다듬기',
+      steps: ['family', 'who', 'sick', 'fixed', 'place', 'value', 'visit', 'pick', 'way'], end: 'record'}
   ];
+  const STEPS = STAGES.flatMap(stage => stage.steps);
   const CORE = ['when', 'site', 'lead', 'fix'];
   const grades = ['must', 'good', 'skip'];
   const answers = ['self', 'turn', 'unsure'];
-  const singles = ['stay', 'size', 'expand', 'budget', 'way', 'floor', 'type', 'ladder'];
-  const multiples = ['has', 'spot', 'value', 'sick'];
+  const singles = ['stay', 'size', 'expand', 'budget', 'way', 'floor', 'type', 'ladder', 'builtin'];
+  const multiples = ['has', 'spot', 'value', 'sick', 'style', 'change', 'parts'];
   const oldFields = [
     'way', 'stay', 'size', 'expand', 'has', 'spot',
     'value', 'people', 'built', 'budget', 'last'
@@ -26,6 +28,11 @@
     sick: ['mold', 'dew', 'leak', 'rust', 'crack', 'draft', 'power', 'noise', 'none'],
     fixed: ['all', 'part', 'none', 'unsure'],
     value: ['store', 'move', 'warm', 'quiet', 'clean', 'look', 'cost'],
+    style: ['bright', 'wood', 'stone', 'cream', 'dark', 'color', 'unsure'],
+    change: ['extend', 'wall', 'open', 'kitchen', 'none', 'think'],
+    parts: ['tap', 'handle', 'switch', 'light', 'middoor', 'lock', 'mirror',
+      'floor', 'tile', 'counter', 'paper', 'film', 'unsure'],
+    builtin: ['yes', 'no', 'unsure'],
     way: ['turn', 'self']
   };
   const reasons = {
@@ -57,7 +64,7 @@
     !v.startsWith('0000') && Number.isFinite(Date.parse(v)) &&
     new Date(v).toISOString().slice(0, 10) === v;
 
-  function empty() {
+  function emptyV3() {
     return {
       mbti: '',
       people: null,
@@ -90,6 +97,20 @@
     };
   }
 
+  function empty() {
+    return {
+      ...emptyV3(),
+      price: null,
+      style: [],
+      change: [],
+      parts: [],
+      builtin: '',
+      fit: {},
+      spec: {}
+    };
+  }
+
+  const thirdFields = Object.keys(emptyV3());
   const fields = Object.keys(empty());
 
   function bucket(area) {
@@ -104,8 +125,9 @@
       case 'family':
         return a.people !== null || a.family.length > 0 || a.has.length > 0 || a.stay !== '';
       case 'home':
-        return a.type !== '' || a.plan !== '' || a.area !== null ||
-          a.size !== '' || a.built !== null || a.date !== '';
+        return a.type !== '' || a.plan !== '' || a.built !== null || a.date !== '';
+      case 'size':
+        return a.area !== null || a.size !== '';
       case 'place':
         return a.floor !== '' || a.spot.length > 0 || a.expand !== '' || a.ladder !== '';
       case 'sick':
@@ -113,7 +135,12 @@
       case 'fixed':
         return a.fixed !== '' || Object.keys(a.last).length > 0;
       case 'money':
-        return a.budget !== null || a.spare !== null || Object.keys(a.money).length > 0;
+        return a.budget !== null || a.spare !== null || a.price !== null || Object.keys(a.money).length > 0;
+      case 'style':
+      case 'change':
+        return a[step].length > 0;
+      case 'parts':
+        return a.parts.length > 0 || a.builtin !== '';
       case 'value':
         return a.value.length > 0;
       case 'visit':
@@ -129,11 +156,17 @@
 
   function upgrade(saved, ask) {
     if (!object(saved) || !validSum(saved.sum)) return null;
-    if (saved.v === 3) {
+    if (saved.v === 3 || saved.v === 4) {
       if (!exact(saved, ['v', 'a', 'sum', 'on', 'seen']) ||
-          !exact(saved.a, fields) || !Array.isArray(saved.on) ||
+          !exact(saved.a, saved.v === 3 ? thirdFields : fields) || !Array.isArray(saved.on) ||
           !Array.isArray(saved.seen)) return null;
-      return structuredClone(saved);
+      const next = structuredClone(saved);
+      if (next.v === 4) return next;
+      next.v = 4;
+      next.a = {...empty(), ...next.a};
+      next.seen = next.seen.filter(step => STEPS.includes(step));
+      if (answered(next.a, 'size') && !next.seen.includes('size')) next.seen.push('size');
+      return next;
     }
     if (saved.v !== 1 && saved.v !== 2) return null;
     const keys = saved.v === 1 ? oldFields : secondFields;
@@ -164,7 +197,7 @@
     }
 
     return {
-      v: 3,
+      v: 4,
       a,
       sum: {...saved.sum},
       on: [],
@@ -174,7 +207,7 @@
 
   function valid(saved, data, year) {
     if (!exact(saved, ['v', 'a', 'sum', 'on', 'seen']) ||
-        saved.v !== 3 || !validSum(saved.sum) || !exact(saved.a, fields)) return false;
+        saved.v !== 4 || !validSum(saved.sum) || !exact(saved.a, fields)) return false;
 
     const a = saved.a;
     const works = new Map(data.works.map(w => [w.k, w]));
@@ -189,11 +222,14 @@
     if (typeof a.mbti !== 'string' || (a.mbti !== '' &&
         (a.mbti === '----' || !/^[EI-][SN-][TF-][JP-]$/.test(a.mbti)))) return false;
 
-    if (!['stay', 'type', 'plan', 'size', 'floor', 'expand', 'ladder', 'fixed', 'way']
+    if (!['stay', 'type', 'plan', 'size', 'floor', 'expand', 'ladder', 'fixed', 'way', 'builtin']
       .every(k => option(k, a[k]))) return false;
     if (!multiples.every(group)) return false;
     if (a.plan !== '' && !['apt', 'mixed'].includes(a.type)) return false;
     if (a.sick.includes('none') && a.sick.length !== 1) return false;
+    if (a.style.includes('unsure') && a.style.length !== 1) return false;
+    if (a.parts.includes('unsure') && a.parts.length !== 1) return false;
+    if (a.change.length > 1 && (a.change.includes('none') || a.change.includes('think'))) return false;
 
     if (a.people !== null && (!integer(a.people) || a.people < 1)) return false;
     if (!Array.isArray(a.family) || a.family.length > 8 ||
@@ -224,6 +260,7 @@
         (validYear(v) && (a.built === null || v >= a.built))))) return false;
 
     if (![a.budget, a.spare].every(v => v === null || integer(v))) return false;
+    if (a.price !== null && (!integer(a.price) || a.price < 1)) return false;
     if (!object(a.money) || !Object.entries(a.money).every(([k, v]) =>
       own(data.money, k) && integer(v))) return false;
 
@@ -237,6 +274,15 @@
       const w = works.get(k);
       return w && typeof v === 'string' && Array.isArray(w.kinds) && w.kinds.includes(v);
     })) return false;
+
+    const key = /^[a-z]{2,16}$/;
+    if (!object(a.fit) || !Object.entries(a.fit).every(([k, v]) =>
+      key.test(k) && ['ok', 'check', 'drop'].includes(v))) return false;
+    if (!object(a.spec) || !Object.entries(a.spec).every(([k, v]) =>
+      key.test(k) && exact(v, ['pick', 'memo', 'done']) &&
+      typeof v.pick === 'string' && v.pick.length <= 80 &&
+      typeof v.memo === 'string' && v.memo.length <= 200 &&
+      typeof v.done === 'boolean')) return false;
 
     return true;
   }
@@ -298,7 +344,7 @@
         if (fields.length) pending.push({to: rule.to, fields});
         if (tests.every(t => t.ok)) {
           result = rule.to;
-          why = rule.why;
+          why = rule.why || w.why;
           hit = true;
           fields.forEach(k => missing.add(k));
           break;
@@ -329,6 +375,24 @@
     return {...a, pick};
   }
 
+  function bundle(rows, key) {
+    const parts = rows.find(row => row.k === key)?.parts || [];
+    return parts.filter(k => rows.some(row => row.k === k));
+  }
+
+  function within(rows, key) {
+    const row = rows.find(row => row.k === key);
+    if (!row) return '';
+    return row.within ?? rows.find(parent => parent.parts?.includes(key))?.k ?? '';
+  }
+
+  function moveAll(a, rows, key, on) {
+    const keys = [key, ...bundle(rows, key)];
+    return rows.reduce((next, row) => keys.includes(row.k) ? move(next, row, on) : next, a);
+  }
+
+  const lowSpare = a => a.budget !== null && a.spare !== null && a.spare < a.budget / 10;
+
   function way(a, rows) {
     const heavy = rows.filter(row => row.heavy && picked(a, row)).map(row => row.k);
     const check = CORE.filter(k => !['turn', 'self'].includes(a.visit[k]));
@@ -355,8 +419,8 @@
     }
     if (a.sick.includes('power')) care.push({k: 'power', t: '전기 점검 필요'});
     if (a.sick.includes('crack')) care.push({k: 'crack', t: '균열 점검 필요'});
-    if (a.budget !== null && a.spare !== null && a.spare < a.budget / 10) {
-      care.push({k: 'spare', t: '예비비 여유 낮음'});
+    if (lowSpare(a)) {
+      care.push({k: 'spare', t: '예비비가 넉넉하지 않음'});
     }
     if (a.ladder === 'no') care.push({k: 'ladder', t: '사다리차 없이 자재 운반'});
     if (heavy.length) care.push({k: 'heavy', t: `바탕부터 고치는 공사 ${heavy.length}개`});
@@ -385,6 +449,48 @@
     };
   }
 
+  function guide(a) {
+    const {price, budget} = a;
+    if (!price) return null;
+    const part = price / 20;
+    const whole = price / 10;
+    let zone = '';
+    let pct = null;
+    if (known(budget)) {
+      // 표시 금액이나 비율을 반올림하기 전의 경계로 비교한다.
+      zone = budget < part ? 'under' : budget === part ? 'part' : budget < whole ? 'between' : 'whole';
+      pct = Math.round(budget * 1000 / price) / 10;
+    }
+    return {price, part: Math.round(part), whole: Math.round(whole), pct, zone};
+  }
+
+  function warn(a, rows, year = new Date().getFullYear()) {
+    const warnings = [];
+    const selected = rows.filter(row => picked(a, row));
+    const on = new Set(selected.map(row => row.k));
+    if (lowSpare(a)) warnings.push({k: 'spare', t: '예비비가 넉넉하지 않음'});
+    if (money(a).over) warnings.push({k: 'over', t: '항목별 예산의 합이 전체보다 큼'});
+    if (['short', 'rent'].includes(a.stay) &&
+        selected.filter(row => row.tax === 'repair').length > selected.length / 2) {
+      warnings.push({k: 'short', t: '짧게 살거나 세를 줄 집은 마감에 쓴 돈을 돌려받기 어려울 수 있음'});
+    }
+    if (a.change.includes('extend') && a.expand === 'yes') {
+      warnings.push({k: 'extend', t: '이미 확장한 집인지 확인 필요'});
+    }
+    if (a.change.includes('open')) {
+      warnings.push({k: 'open', t: '철거할 벽이 내력벽인지 확인 필요'});
+    }
+    if (a.built !== null && year - a.built >= 20 &&
+        (on.has('bathtile') || on.has('sanit')) && !on.has('waterproofing')) {
+      warnings.push({k: 'water', t: '오래된 집은 방수 상태 확인 필요'});
+    }
+    if (['hidden', 'trim', 'molding', 'baseboard'].some(k => on.has(k)) &&
+        !on.has('putty') && !on.has('plywood')) {
+      warnings.push({k: 'flat', t: '문선·몰딩을 없애려면 벽면 고르기 필요'});
+    }
+    return warnings;
+  }
+
   function won(n) {
     if (!integer(n)) return '';
     const hundredMillion = Math.floor(n / 10000);
@@ -405,13 +511,95 @@
       parts.push(a.size === '50' ? '50평대 이상' : `${a.size}평대`);
     }
     if (a.budget !== null) parts.push(`예산 ${won(a.budget)}`);
+    const pct = guide(a)?.pct;
+    if (known(pct)) parts.push(`매매가의 ${pct}%`);
     if (count !== null) parts.push(`선택 공사 ${count}개`);
     return parts;
   }
 
+  // 가능한지 확인하기에서 볼 카드. 자재 정하기와 로드맵, 상담표도 이 목록을 쓴다.
+  // on에는 추천을 포함해 최종으로 고른 공사만 들어 있다.
+  function checks(a, on, rows, year = new Date().getFullYear()) {
+    const has = (...keys) => keys.some(k => on.includes(k));
+    const change = k => a.change.includes(k);
+    const kitchen = has('kitchen', 'counter', 'sink', 'ktile', 'tallunit', 'builtin', 'circuit', 'hood');
+    const bath = has('bath', 'bathtile', 'sanit', 'tub', 'waterproofing', 'screen', 'niche', 'bathceil');
+    const builtIn = a.builtin === 'yes';
+    const damp = a.sick.includes('mold') || a.sick.includes('dew');
+    const items = [];
+    const add = (key, reason, step = 'pick') => items.push({key, reason, step});
+
+    // 앞에서부터 여섯 장만 펼친다. 허가·안전 → 물과 결로 → 치수와 시공 → 예산.
+    // 확장은 구조 변경, 우리 집 답, 진행할 공사 어디에서 골라도 벽과 허가를 확인한다.
+    const extend = change('extend') ? 'change' : a.expand === 'plan' ? 'place' : has('extend') ? 'pick' : '';
+    if (change('open') || extend || change('kitchen')) {
+      const why = change('open') ? '벽 트기를' : extend ? '발코니 확장을' : '주방 동선 변경을';
+      add('wall', why + ' 골라서 나왔어요', change('open') ? 'change' : extend || 'change');
+    }
+    if (extend) add('permit', '발코니 확장을 골라서 나왔어요', extend);
+    if (a.built !== null && year - a.built >= 20 && bath) {
+      add('pipe', '준공한 지 20년 이상이고 욕실 공사를 골랐어요');
+    }
+    if (damp && (extend || a.parts.includes('paper') ||
+        has('extension', 'paper', 'paint', 'wallpaint'))) {
+      add('dew', (a.sick.includes('dew') ? '결로' : '곰팡이') + '가 있는 벽을 마감하기 전에 확인해요', 'sick');
+    }
+    if (has('ceiling', 'aircon', 'curtainbox', 'fan')) add('drop', '천장이나 에어컨 공사를 골랐어요');
+    if (builtIn || has('builtin', 'tallunit')) {
+      add('door', builtIn ? '빌트인 가전 교체를 골랐어요' : '가전이 들어갈 장을 골랐어요', builtIn ? 'parts' : 'pick');
+    }
+    if (builtIn || kitchen) {
+      add('gear', builtIn ? '빌트인 가전을 바꿀 예정이에요' : '주방 공사를 골랐어요', builtIn ? 'parts' : 'pick');
+    }
+    if (a.family.some(p => p.h !== null)) add('height', '가족의 키를 적었어요', 'family');
+    else if (kitchen || bath) add('height', '주방이나 욕실 공사를 골랐어요');
+    if (a.ladder === 'no' || a.ladder === 'check' || a.floor === 'high') {
+      const why = a.ladder === 'no' ? '사다리차를 쓸 수 없다고 했어요' :
+        a.ladder === 'check' ? '사다리차 사용 여부를 아직 몰라요' : '고층에 있는 집이에요';
+      add('ladder', why, 'place');
+    }
+    if (has('hidden', 'trim', 'molding', 'baseboard')) add('flat', '문이나 벽의 테두리를 없애는 공사를 골랐어요');
+    const priced = guide(a) !== null;
+    if (priced || a.budget !== null || a.spare !== null || Object.keys(a.money).length) {
+      add('budget', priced ? '매매가를 적었어요' : '예산 항목에 금액을 적었어요', 'money');
+    }
+    if (warn(a, rows.filter(row => has(row.k)).map(row => ({...row, grade: 'must'})), year).some(w => w.k === 'short')) add('short', '오래 살지 않거나 세를 줄 집인데, 고른 공사 가운데 단순 수선이 절반을 넘어요', 'family');
+
+    for (const [key, step] of [['budget', 'money'], ['ladder', 'place'], ['gear', 'parts']]) {
+      if (items.length < 3 && !items.some(item => item.key === key)) add(key, '모든 집에서 봐요', step);
+    }
+    return items;
+  }
+
+  // 정할 자재와 막힌 까닭. 판정을 누르지 않은 카드는 '확인 필요'로 본다.
+  // 한 카드를 다른 방법으로 풀어도 남은 확인은 그대로 막는다.
+  function specs(a, on, items, fit, rows, year) {
+    const verdict = new Map(checks(a, on, rows, year).map(({key}) => [key, a.fit[key] || 'check']));
+    return Object.keys(items).flatMap(key => {
+      const works = items[key].works.filter(k => on.includes(k));
+      if (!a.parts.includes(key) && !works.length && !(key === 'builtin' && a.builtin === 'yes')) return [];
+      const found = Object.keys(fit).filter(k => fit[k].includes(key)).map(k => verdict.get(k));
+      return [{key, works, drop: found.includes('drop'), check: found.includes('check')}];
+    });
+  }
+
+  // 저장된 기록을 지금 형식으로 읽는다. 옛 상담 기록이 손상돼도 사전 조사 기록은 읽는다.
+  function load(data, year = new Date().getFullYear()) {
+    const read = key => {
+      try {
+        return JSON.parse(localStorage.getItem(key));
+      } catch {
+        return null;
+      }
+    };
+    const saved = upgrade(read('iw-start'), read('iw-ask'));
+    return saved && valid(saved, data, year) ? saved : null;
+  }
+
   const survey = {
-    STEPS, CORE, empty, upgrade, valid, grade, picked, chosen,
-    move, bucket, way, money, line, won, answered
+    STAGES, STEPS, CORE, empty, upgrade, valid, grade, picked, chosen,
+    move, bundle, within, moveAll, bucket, way, money, guide, warn, checks, specs, load,
+    line, won, answered
   };
 
   if (typeof module !== 'undefined' && module.exports) {

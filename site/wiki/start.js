@@ -10,6 +10,8 @@
 
   const data = JSON.parse($('data').textContent);
   const steps = S.STEPS;
+  // 산출물 장까지 넣은 실제 순서
+  const order = S.STAGES.flatMap(s => [...s.steps, s.end]);
   const year = new Date().getFullYear();
   const key = 'iw-start';
   const fields = Object.keys(S.empty());
@@ -33,7 +35,10 @@
   const isYear = n => Number.isInteger(n) && n >= 1 && n <= year;
   const knownYear = n => typeof n === 'number' && isYear(n);
   const choices = all('input[data-choice]');
-  const progress = all('.st-progress [data-go]');
+  const progress = root.querySelector('.st-progress');
+  const narrow = matchMedia('(max-width: 30em)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const single = {sick: ['none'], style: ['unsure'], change: ['none', 'think'], parts: ['unsure']};
   const undoMembers = [];
   const invalid = new Set();
   const deferred = new Set();
@@ -42,9 +47,9 @@
   let locked = false;
   let settingWay = false;
   let current = '';
-  let returnStep = 'who';
+  let returnStep = steps[0];
   let visitFocus = 'when';
-  let budgetWarned = false;
+  let visitTimer;
   let manualPeople = null;
   let serial = 0;
 
@@ -85,7 +90,7 @@
   }
 
   function saved(s) {
-    return {v: 3, a: s.a, sum: s.sum, on: s.on, seen: s.seen};
+    return {v: 4, a: s.a, sum: s.sum, on: s.on, seen: s.seen};
   }
 
   function checked(a, seen) {
@@ -124,10 +129,11 @@
     const next = S.upgrade(original, ask);
     if (!next || !S.valid(next, data, year)) throw new Error();
     const a = copy(next.a);
-    if (!a.way || (initial && storedWay())) a.way = currentWay();
+    // 다른 창에서 받은 v4의 빈 값은 선택 해제다.
+    if ((initial && (!a.way || storedWay())) || (original.v !== 4 && !a.way)) a.way = currentWay();
     const result = checked(a, next.seen);
     if (!result) throw new Error();
-    return {result, migrated: original.v !== 3 || !same(original, saved(result))};
+    return {result, migrated: original.v !== 4 || !same(original, saved(result))};
   }
 
   function latest(initial = false) {
@@ -168,21 +174,29 @@
     const out = {...remote};
     for (const k of new Set([...Object.keys(base), ...Object.keys(patch)])) {
       if (same(base[k], patch[k])) continue;
-      if (own(patch, k)) out[k] = patch[k];
+      if (object(patch[k]) && object(remote[k])) {
+        // 같은 자재의 선택과 메모를 서로 다른 창에서 바꿀 수 있다.
+        out[k] = mergeMap(base[k] ?? {pick: '', memo: '', done: false}, patch[k], remote[k]);
+      } else if (own(patch, k)) out[k] = patch[k];
       else delete out[k];
     }
     return out;
   }
 
-  function mergeList(base, patch, remote) {
+  function compatible(k, list, added) {
+    if (!single[k] || !added) return list;
+    return single[k].includes(added) ? [added] : list.filter(v => !single[k].includes(v));
+  }
+
+  function mergeList(k, base, patch, remote) {
     const kept = remote.filter(v => !base.includes(v) || patch.includes(v));
     for (const v of patch) {
       if (!base.includes(v) && !kept.includes(v)) kept.push(v);
     }
     if (patch.every(v => base.includes(v)) && base.every(v => patch.includes(v))) {
-      return [...patch, ...kept.filter(v => !patch.includes(v))];
+      return [...patch.filter(v => kept.includes(v)), ...kept.filter(v => !patch.includes(v))];
     }
-    return kept;
+    return compatible(k, kept, patch.find(v => !base.includes(v)));
   }
 
   function mergeFamily(base, patch, remote) {
@@ -200,6 +214,13 @@
     return out;
   }
 
+  function repairHistory(fixed, last) {
+    if (fixed === 'none') return Object.fromEntries(parts.map(k => [k, false]));
+    if (fixed === 'all') return Object.fromEntries(parts.map(k => [k, knownYear(last[k]) ? last[k] : null]));
+    if (fixed === 'part') return Object.fromEntries(Object.entries(last).filter(([, value]) => value !== false));
+    return {};
+  }
+
   function merge(base, local, remote) {
     const a = {...remote};
     for (const k of fields) {
@@ -213,22 +234,19 @@
         a[k] = mergeMap(base[k], local[k], remote[k]);
       } else if (k === 'family') {
         a.family = mergeFamily(base.family, local.family, remote.family);
-      } else if (['has', 'spot', 'value', 'sick'].includes(k)) {
-        a[k] = mergeList(base[k], local[k], remote[k]);
+      } else if (Array.isArray(local[k])) {
+        a[k] = mergeList(k, base[k], local[k], remote[k]);
       } else {
         a[k] = local[k];
       }
     }
     if (a.family.length) a.people = a.family.length;
-    if (a.sick.includes('none') && a.sick.length > 1) {
-      a.sick = local.sick.includes('none') ? ['none'] : a.sick.filter(k => k !== 'none');
-    }
     if (!['apt', 'mixed'].includes(a.type)) a.plan = '';
     // 평수를 비우고 크기만 고른 창이 나중이면 앞서 적은 평수를 비운다
     if (local.area === null && base.size !== local.size) a.area = null;
     if (a.area !== null) a.size = S.bucket(a.area);
-    if (a.fixed === 'none') a.last = Object.fromEntries(parts.map(k => [k, false]));
-    if (a.fixed === 'unsure') a.last = {};
+    a.date = dateParts(a.built, ...a.date.split('-'));
+    if (a.fixed !== 'part') a.last = repairHistory(a.fixed, a.last);
     return a;
   }
 
@@ -243,8 +261,6 @@
       for (const input of invalid) error(input, '');
       invalid.clear();
       deferred.clear();
-      budgetWarned = false;
-      $('budget-warning').hidden = true;
     }
     if (persist) save();
     matchWay();
@@ -400,7 +416,7 @@
     const input = $(id);
     input.addEventListener('input', () => {
       deferred.delete(input);
-      const n = numeric(input, 0, Number.MAX_SAFE_INTEGER, true);
+      const n = numeric(input, id === 'price' ? 1 : 0, Number.MAX_SAFE_INTEGER, true);
       if (n === undefined) return;
       formatAmount(input, n);
       if (!change(n)) error(input, '금액을 다시 확인해 주세요.');
@@ -429,11 +445,14 @@
   }
 
   function familyChange(list, people = list.length || manualPeople) {
-    const before = {family: copy(state.a.family), people: state.a.people, has: [...state.a.has]};
+    const before = {family: copy(state.a.family), people: state.a.people};
     if (!before.family.length) manualPeople = before.people;
-    if (!set({family: list, people})) return false;
+    // 저장 중 다른 창의 식구가 합쳐지면 이 기록도 함께 비운다.
     undoMembers.push(before);
-    $('undo-member').disabled = !undoMembers.length;
+    if (!set({family: list, people})) {
+      undoMembers.pop();
+      return false;
+    }
     return true;
   }
 
@@ -446,7 +465,7 @@
 
   function removeMember(id) {
     const list = state.a.family.filter(p => p.id !== id);
-    if (familyChange(list)) $('undo-member').focus();
+    if (familyChange(list)) (undoMembers.length ? $('undo-member') : $('add-member')).focus();
   }
 
   function makeMember(p) {
@@ -458,6 +477,11 @@
     for (const k of ['sex', 'age', 'h', 'main']) {
       const input = memberField(row, k);
       input.addEventListener(k === 'h' ? 'input' : 'change', () => {
+        if (!state.a.family.some(person => person.id === row.memberId)) {
+          write('sync-note', '다른 창에서 이 식구를 빼서 변경 내용을 저장하지 못했어요.');
+          $('add-member').focus();
+          return;
+        }
         deferred.delete(input);
         const value = k === 'h' ? numeric(input, 50, 220) : k === 'main' ? input.checked : input.value;
         if (value === undefined) return;
@@ -479,7 +503,7 @@
     const rows = memberRows();
     for (const row of rows) {
       if (a.family.some(p => p.id === row.memberId)) continue;
-      if (remote && row.contains(document.activeElement)) {
+      if (remote && !force && row.contains(document.activeElement)) {
         deferred.add(document.activeElement);
         continue;
       }
@@ -506,7 +530,7 @@
       row.querySelector('svg').style.height = ((p.h ?? 160) / 2) + 'px';
     });
     const n = a.family.length;
-    fill($('people'), a.people, remote, force);
+    fill($('people'), a.people, remote, force || n > 0);
     $('people').disabled = n > 0;
     $('add-member').disabled = n >= 8;
     $('undo-member').disabled = !undoMembers.length;
@@ -585,7 +609,8 @@
       return set({last: {...state.a.last, [k]: n}});
     });
   }
-  for (const k of ['budget', 'spare']) {
+  $('stay').onchange = () => set({stay: $('stay').value});
+  for (const k of ['budget', 'spare', 'price']) {
     amountInput(k, n => set({[k]: n}));
   }
   for (const k of amounts) {
@@ -672,15 +697,7 @@
       }
     } else if (k === 'fixed') {
       const fixed = on ? v : '';
-      let last = {};
-      if (fixed === 'none') last = Object.fromEntries(parts.map(p => [p, false]));
-      if (fixed === 'all') {
-        last = Object.fromEntries(parts.map(p => [p, knownYear(a.last[p]) ? a.last[p] : null]));
-      }
-      if (fixed === 'part') {
-        last = Object.fromEntries(Object.entries(a.last).filter(([, value]) => value !== false));
-      }
-      patch = {fixed, last};
+      patch = {fixed, last: repairHistory(fixed, a.last)};
       for (const p of parts) error($('last-' + p), '');
     } else if (k === 'size') {
       patch = {size: on ? v : '', area: null};
@@ -689,10 +706,9 @@
       const type = on ? v : '';
       patch = {type, plan: ['apt', 'mixed'].includes(type) ? a.plan : ''};
     } else if (Array.isArray(a[k])) {
-      let values = a[k].filter(item => item !== v);
+      const values = a[k].filter(item => item !== v);
       if (on) values.push(v);
-      if (k === 'sick' && on) values = v === 'none' ? ['none'] : values.filter(item => item !== 'none');
-      patch = {[k]: values};
+      patch = {[k]: compatible(k, values, on && v)};
     } else {
       patch = {[k]: on ? v : ''};
     }
@@ -700,7 +716,19 @@
   }
 
   for (const input of choices) {
-    if (input.type === 'radio') {
+    if (input.dataset.choice === 'visit') {
+      input.addEventListener('change', () => {
+        if (!input.checked) return;
+        choose(input, true);
+        clearTimeout(visitTimer);
+        const advance = () => {
+          visitFocus = nextQuestion(input.dataset.question);
+          paintVisit();
+        };
+        if (calm.matches) advance();
+        else visitTimer = setTimeout(advance, 300);
+      });
+    } else if (input.type === 'radio') {
       // 고른 카드를 다시 누르면 풀리는 동작을 키보드에서도 같게 한다
       input.addEventListener('keydown', event => {
         if (event.key !== ' ' || !selected(input, state.a)) return;
@@ -725,11 +753,19 @@
     button.onclick = () => set({mbti: state.a.mbti === button.dataset.type ? '' : button.dataset.type});
   }
 
+  function nextQuestion(after) {
+    const i = S.CORE.indexOf(after) + 1;
+    return [...S.CORE.slice(i), ...S.CORE.slice(0, i)].find(k => !state.a.visit[k]) || 'done';
+  }
+
   for (const field of all('#visit fieldset[data-question]')) {
-    field.addEventListener('focusin', () => {
+    const inspect = () => {
+      clearTimeout(visitTimer);
       visitFocus = field.dataset.question;
       paintVisit();
-    });
+    };
+    field.addEventListener('focusin', inspect);
+    field.addEventListener('click', inspect);
   }
 
   root.addEventListener('focusout', event => {
@@ -737,7 +773,8 @@
     if (!deferred.has(input)) return;
     deferred.delete(input);
     requestAnimationFrame(() => {
-      if (document.activeElement !== input && !invalid.has(input)) renderFields(false, false);
+      // 미뤄 둔 다른 창의 변경은 새로 초점을 받은 칸도 보호한다.
+      if (document.activeElement !== input && !invalid.has(input)) renderFields(true, false);
     });
   });
 
@@ -774,7 +811,7 @@
     const a = state.a;
     renderChoices(remote && !force);
     renderFamily(remote, force);
-    for (const k of ['area', 'built', 'start', 'move']) fill($(k), a[k], remote, force);
+    for (const k of ['area', 'built', 'start', 'move', 'stay']) fill($(k), a[k], remote, force);
     $('built').max = String(year);
     $('field-plan').hidden = !['apt', 'mixed'].includes(a.type);
     const [month, day] = a.date.split('-');
@@ -799,15 +836,11 @@
       fill(input, knownYear(a.last[k]) ? a.last[k] : '', remote, force);
     }
     $('year-detail').hidden = !repaired;
-    for (const k of ['budget', 'spare']) fill($(k), a[k] === null ? '' : fmt(a[k]), remote, force);
+    for (const k of ['budget', 'spare', 'price']) fill($(k), a[k] === null ? '' : fmt(a[k]), remote, force);
     for (const k of amounts) {
       fill($('money-' + k), own(a.money, k) ? fmt(a.money[k]) : '', remote, force);
     }
     for (const pct of [10, 15]) $('spare-' + pct).disabled = a.budget === null;
-    if (a.budget !== null) {
-      budgetWarned = false;
-      $('budget-warning').hidden = true;
-    }
   }
 
   const ns = 'http://www.w3.org/2000/svg';
@@ -948,11 +981,12 @@
 
   function paintHome() {
     const a = state.a;
-    const p = plot('home', 250);
+    const drawing = plot(current, 250);
+    const p = svg(drawing, 'g');
     const plan = a.plan || 'unsure';
     const plans = {
       flat: '판상형은 방과 거실이 한 방향으로 나란한 집이에요.',
-      tower: '타워형은 가운데 승강기를 두고 두 방향으로 꺾인 집이에요.',
+      tower: '타워형은 건물 가운데에 승강기가 있고 집이 두 방향으로 꺾여 있어요.',
       mix: '복합형은 판상형과 타워형을 섞은 집이에요.',
       unsure: '집 구조를 고르면 방과 거실의 배치를 그림으로 보여 드려요.',
     };
@@ -988,13 +1022,33 @@
       path(p, 'M45 210H95M132 210H219M259 210H315', color('b3'), 7);
     }
     path(p, walls[plan], face, 3);
+    if (current === 'size') {
+      const area = a.area ?? Number(a.size);
+      const scale = area ? .25 + .8 * Math.sqrt(area / (area + 30)) : 1;
+      p.setAttribute('transform', `translate(180 125) scale(${scale}) translate(-180 -125)`);
+      for (const text of all('text', p)) text.remove();
+      const size = a.area ? `${a.area}평 · ${(a.area * 3.3).toFixed(1)}㎡` : data.options.size[a.size];
+      write('area-label', size || '평면 예시');
+      drawing.setAttribute('aria-label', size ? size + ' 평면 예시' : '평면 예시');
+      return;
+    }
     dimension(p, ...(plan === 'tower' ? [218, 316] : [112, 240]), 239, '3,600 mm');
-    const area = a.area !== null ? `${a.area}평 · ${(a.area * 3.3).toFixed(1)}㎡` :
-      a.size ? data.options.size[a.size] : '';
-    write('area-label', [data.options.type[a.type], area].filter(Boolean).join(' · '));
     write('plan-help', ['apt', 'mixed'].includes(a.type) ? plans[plan] :
-      a.type ? `${data.options.type[a.type]}의 평면 예시예요.` : '주거 형태와 공급면적을 알려 주세요.');
-    p.setAttribute('aria-label', [data.options.plan[a.plan], area, '평면 예시'].filter(Boolean).join(' '));
+      a.type ? `${data.options.type[a.type]}의 평면 예시예요.` : '주거 형태를 골라 주세요.');
+    drawing.setAttribute('aria-label', [data.options.plan[a.plan], '평면 예시'].filter(Boolean).join(' '));
+  }
+
+  function paintWish() {
+    const selected = state.a[current];
+    const last = selected.at(-1);
+    const group = document.getElementById(current);
+    const input = group.querySelector(`input[name="${current}"][value="${last}"]`);
+    const art = input?.parentElement.querySelector('svg') || group.querySelector('.st-card svg');
+    $('art-' + current).replaceChildren(art.cloneNode(true));
+    const label = data.options[current][last];
+    const caption = single[current].includes(last) ? label :
+      last ? `${label} · ${selected.length}개 선택` : '그림을 고르면 크게 보여 드려요.';
+    write('caption-' + current, caption);
   }
 
   function paintPlace() {
@@ -1082,7 +1136,7 @@
     // 준공 연도를 모르면 가장 이른 수리가 준공 선에 겹치지 않게 몇 해 앞에서 시작한다
     const first = a.built ?? (dates.length ? Math.min(...dates) - 3 : null);
     const x1 = 109, x2 = 264;
-    label(p, x1, 18, a.built ? `${a.built}년` : '준공 해 모름');
+    label(p, x1, 18, a.built ? `${a.built}년` : '준공 연도 모름');
     label(p, x2, 18, `${year}년`);
     label(p, 185, 43, '수리');
     path(p, `M${x1} 50V297M${x2} 50V297`, lineColor, 1, {'stroke-dasharray': '4 4'});
@@ -1110,8 +1164,35 @@
       .map(k => `${data.last[k]} 수리 후 ${year - a.last[k]}년`).join(', ') || '부위별 수리 기록');
   }
 
+  // 세로 배치에서는 입력 중인 매매가 칸 바로 아래에 눈금을 둔다.
+  const stacked = matchMedia('(max-width: 56.1875em)');
+  function placeGuide() {
+    if (stacked.matches) $('price-note').parentElement.after($('guide'));
+    else $('plot-money').parentElement.before($('guide'));
+  }
+  stacked.addEventListener('change', placeGuide);
+  placeGuide();
+
+  function ratioText(g) {
+    if (g.pct === 5 && g.zone !== 'part') return g.zone === 'under' ? '5% 미만' : '5% 초과';
+    if (g.pct === 10 && g.zone === 'between') return '10% 미만';
+    if (g.pct === 15 && state.a.budget > g.price * .15) return '15% 초과';
+    return g.pct + '%';
+  }
+
   function paintMoney() {
     const a = state.a;
+    const g = S.guide(a);
+    write('price-note', g ? `${fmt(g.price)} → ${S.won(g.price)}` : '예: 60,000 → 6억 원');
+    $('guide').hidden = !g;
+    if (g) {
+      $('guide').dataset.zone = g.zone;
+      $('marker').hidden = g.pct === null;
+      $('marker').style.setProperty('--position', Math.min(1, a.budget / (g.price * .15)));
+      write('ratio', g.pct === null ? '예산을 적으면 위치를 표시해요. (견적 아님)' :
+        `우리 예산은 매매가의 ${ratioText(g)} (견적 아님)`);
+      write('guide-text', `부분 수선 참고 5% · ${S.won(g.part)}\n올수리 참고 10% · ${S.won(g.whole)}`);
+    }
     const m = S.money(a);
     const p = plot('money', 192);
     const total = a.budget;
@@ -1193,64 +1274,137 @@
     });
     path(p, 'M10 226H350', ink, 2);
     const text = values.map((k, i) => `${i + 1}순위 ${data.options.value[k]}`).join(' · ');
-    write('order', text || '먼저 고른 세 가지가 단상에 올라가요.');
+    write('order', text || '먼저 고른 세 가지가 시상대에 올라가요.');
     p.setAttribute('aria-label', text || '아직 고르지 않은 우선순위');
   }
 
   function paintVisit() {
     for (const art of all('[data-visit-art]')) art.hidden = art.dataset.visitArt !== visitFocus;
+    for (const field of all('#visit fieldset')) {
+      field.classList.toggle('st-current', field.dataset.question === visitFocus);
+    }
   }
 
   const painters = {
-    who: paintWho, family: paintFamily, home: paintHome, place: paintPlace, sick: paintSick,
+    who: paintWho, family: paintFamily, home: paintHome, size: paintHome, place: paintPlace, sick: paintSick,
+    style: paintWish, change: paintWish, parts: paintWish,
     fixed: paintFixed, money: paintMoney, value: paintValue, visit: paintVisit,
   };
 
-  function topic(step) {
-    return ['home', 'place', 'sick'].includes(step) ? 'home' : step;
+  function renderProgress() {
+    const stage = S.STAGES.find(s => s.steps.includes(current) || s.end === current);
+    for (const link of all('.sg a')) {
+      if (link.dataset.stage === stage.k) link.setAttribute('aria-current', 'step');
+      else link.removeAttribute('aria-current');
+    }
+    $('result').href = '#' + stage.end;
+    $('result').textContent = $('result').dataset[stage.end];
+    // 좁은 화면에서는 누를 자리가 부족하므로 진행만 표시한다.
+    const tag = narrow.matches ? 'span' : 'button';
+    if (progress.dataset.stage !== stage.k || progress.firstChild.localName !== tag) {
+      progress.dataset.stage = stage.k;
+      progress.replaceChildren(...stage.steps.map(k => {
+        const item = el(tag);
+        item.dataset.go = k;
+        item.title = document.getElementById('h-' + k).textContent;
+        if (narrow.matches) item.setAttribute('role', 'img');
+        else item.onclick = () => go(k);
+        return item;
+      }));
+    }
+    for (const item of progress.children) {
+      const k = item.dataset.go;
+      const answered = S.answered(state.a, k);
+      item.classList.toggle('passed', state.seen.includes(k));
+      item.classList.toggle('answered', answered);
+      item.setAttribute('aria-label', item.title + (answered ? ', 답함' : state.seen.includes(k) ? ', 건너뜀' : ''));
+      if (k === current) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    }
   }
 
-  function renderProgress() {
-    for (const button of progress) {
-      const k = button.dataset.go;
-      const active = topic(current) === k;
-      const answered = steps.some(step => topic(step) === k && S.answered(state.a, step));
-      const name = button.querySelector('.st-dot-name').textContent;
-      button.classList.toggle('answered', answered);
-      button.querySelector('.st-dot').textContent = answered ? '✓' : '';
-      button.setAttribute('aria-label', name + (answered ? ', 답함' : ''));
-      if (active) {
-        button.setAttribute('aria-current', 'step');
-        // 좁은 화면에서는 옆으로 밀리는 줄이라 지금 주제를 가운데로 옮긴다
-        const bar = button.parentElement;
-        bar.scrollLeft = button.offsetLeft - bar.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2;
-      } else button.removeAttribute('aria-current');
+  function showWarnings(open) {
+    $('warnings').setAttribute('aria-expanded', String(open));
+    $('alerts').hidden = !open;
+  }
+
+  $('warnings').onclick = () => showWarnings($('alerts').hidden);
+  document.addEventListener('click', e => {
+    if (!$('summary').contains(e.target)) showWarnings(false);
+  });
+  $('summary').addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      showWarnings(false);
+      $('warnings').focus({preventScroll: true});
     }
+  });
+
+  function renderSummary(announce) {
+    const {a, rows, on} = state;
+    const guide = S.guide(a);
+    const warnings = S.warn(a, rows);
+    $('short').hidden = !warnings.some(w => w.k === 'short');
+    const values = [
+      a.area ? a.area + '평' : data.options.size[a.size] || '평수 미정',
+      a.budget === null ? '예산 미정' : '예산 ' + S.won(a.budget),
+      guide?.pct == null ? '비율 미정' : '매매가의 ' + ratioText(guide),
+      `공사 ${on.length}개`, `주의 ${warnings.length}개`,
+    ];
+    const changed = [];
+    const cells = all('span,button', $('summary'));
+    values.forEach((value, i) => {
+      const cell = cells[i];
+      if (cell.textContent === value) return;
+      cell.textContent = value;
+      changed.push(value);
+      if (announce && !calm.matches) {
+        cell.animate([{opacity: .5, transform: 'translateY(3px)'}, {opacity: 1, transform: 'none'}],
+          {duration: 220, easing: 'ease-out'});
+      }
+    });
+    if (announce && changed.length) write('announce', changed.join(', '));
+    const target = {spare: 'money', over: 'money', short: 'money', extend: 'place', open: 'change'};
+    const links = warnings.map(({k, t}) => {
+      const link = el('a', t);
+      const step = target[k] || 'pick';
+      link.href = '#' + step;
+      link.onclick = event => {
+        showWarnings(false);
+        if (step === current) {
+          event.preventDefault();
+          go(step);
+        }
+      };
+      return link;
+    });
+    $('alerts').replaceChildren(...(links.length ? links : ['지금은 주의할 항목이 없어요.']));
   }
 
   function render(previous, remote = false, force = false) {
     renderFields(remote, force);
     renderProgress();
+    renderSummary(true);
+    if ((remote || force) && !same(previous.a.visit, state.a.visit)) {
+      clearTimeout(visitTimer);
+      visitFocus = nextQuestion();
+    }
     if (current === 'value' && previous && same(previous.a.value, state.a.value) && !force) return;
     painters[current]?.();
   }
 
   function resume() {
-    const seen = state.seen;
-    if (!seen.length) return 'who';
-    const last = steps.indexOf(seen[seen.length - 1]);
-    return steps[Math.min(last + 1, steps.length - 1)] || 'who';
+    return order[order.indexOf(state.seen.at(-1)) + 1];
   }
 
   function validStep(name) {
-    return steps.includes(name) || name === 'record';
+    return order.includes(name);
   }
 
   function fromHash() {
     const name = location.hash.slice(1);
     if (!name) return resume();
     if (own(aliases, name)) return aliases[name];
-    return validStep(name) ? name : 'who';
+    return validStep(name) ? name : steps[0];
   }
 
   function remember(step) {
@@ -1280,7 +1434,7 @@
   function show() {
     const step = fromHash();
     const previous = current;
-    if (previous && previous !== step && previous !== 'record') {
+    if (previous !== step && steps.includes(previous)) {
       returnStep = previous;
       remember(previous);
     }
@@ -1297,49 +1451,36 @@
     if (previous && previous !== step) {
       for (const input of [...invalid]) input.dispatchEvent(new Event('input'));
     }
-    if (previous !== step) {
-      budgetWarned = false;
-      $('budget-warning').hidden = true;
-    }
-    $('navigation').hidden = step === 'record';
+    clearTimeout(visitTimer);
+    if (step === 'visit') visitFocus = nextQuestion();
+    showWarnings(false);
     $('return').hidden = step !== 'record';
-    write('next', step === 'way' ? '안내서 보기 →' : '다음 →');
+    $('prev').hidden = step === 'record';
+    $('skip').hidden = step === 'first' || step === 'record';
+    write('next', {first: '조건 다듬기 →', record: '가능한지 확인하기 →'}[step] || '다음 →');
     renderProgress();
     painters[step]?.();
     focusHeading(step);
   }
 
-  function forward(skip) {
-    if (current === 'record') return;
-    if (!skip && current === 'money' && state.a.budget === null && !budgetWarned) {
-      budgetWarned = true;
-      $('budget-warning').hidden = false;
-      write('budget-warning', "전체 예산을 적거나 '잘 모르겠어요'를 눌러 주세요.");
-      $('budget').focus();
-      return;
-    }
-    remember(current);
-    const index = steps.indexOf(current);
-    if (index === steps.length - 1) {
-      location.href = 'flow.html';
-    } else {
-      go(steps[index + 1]);
-    }
+  function forward() {
+    if (current === 'record') location.href = 'fit.html';
+    else go(order[order.indexOf(current) + 1]);
   }
 
   $('prev').onclick = () => {
-    const index = steps.indexOf(current);
+    const index = order.indexOf(current);
     if (index <= 0) {
       remember(current);
       location.href = root.dataset.home;
     } else {
-      go(steps[index - 1]);
+      go(order[index - 1]);
     }
   };
-  $('skip').onclick = () => forward(true);
-  $('next').onclick = () => forward(false);
+  $('skip').onclick = forward;
+  $('next').onclick = forward;
   $('return').onclick = () => go(returnStep);
-  for (const button of progress) button.onclick = () => go(button.dataset.go);
+  narrow.addEventListener('change', renderProgress);
 
   window.addEventListener('hashchange', show);
   // 주소로 바로 열면 브라우저가 # 자리를 찾으면서 제목의 초점을 지운다
@@ -1379,6 +1520,8 @@
   if (bar && typeof ResizeObserver !== 'undefined') new ResizeObserver(bottomSpace).observe(bar);
   bottomSpace();
   returnStep = resume();
+  if (returnStep === 'record') returnStep = 'way';
   renderFields(false, true);
+  renderSummary(false);
   show();
 })();
