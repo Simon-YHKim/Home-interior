@@ -39,8 +39,8 @@
       row.tr.cells[i].textContent = text || '미정';
     });
     row.tr.classList.toggle('sp-confirmed', done);
-    // 포기한 품목은 셈에서 뺀다. 다른 제품으로 정했으면 다시 센다.
-    const counted = [...active.values()].filter(r => !r.drop || r.done.checked);
+    // 포기한 품목은 셈에서 뺀다. 다른 제품으로 정했거나 확인이 남았으면 센다.
+    const counted = [...active.values()].filter(r => !r.drop || r.check || r.done.checked);
     bar.max = counted.length || 1;
     bar.value = counted.filter(r => r.done.checked).length;
     $('count').textContent = counted.length + '개 중 ' + bar.value + '개 정함';

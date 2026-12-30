@@ -572,14 +572,14 @@
   }
 
   // 정할 자재와 막힌 까닭. 판정을 누르지 않은 카드는 '확인 필요'로 본다.
+  // 한 카드를 다른 방법으로 풀어도 남은 확인은 그대로 막는다.
   function specs(a, on, items, fit, rows, year) {
     const verdict = new Map(checks(a, on, rows, year).map(({key}) => [key, a.fit[key] || 'check']));
     return Object.keys(items).flatMap(key => {
       const works = items[key].works.filter(k => on.includes(k));
       if (!a.parts.includes(key) && !works.length && !(key === 'builtin' && a.builtin === 'yes')) return [];
       const found = Object.keys(fit).filter(k => fit[k].includes(key)).map(k => verdict.get(k));
-      const drop = found.includes('drop');
-      return [{key, works, drop, check: !drop && found.includes('check')}];
+      return [{key, works, drop: found.includes('drop'), check: found.includes('check')}];
     });
   }
 

@@ -300,7 +300,7 @@
       const checked = cards.filter(({key}) => ['ok', 'drop'].includes(a.fit[key])).length;
       const items = iw.survey.specs(a, on, catalog.items, catalog.fit, catalog.works)
         .map(item => ({...item, done: !item.check && !!a.spec[item.key]?.done}))
-        .filter(item => !item.drop || item.done);
+        .filter(item => !item.drop || item.check || item.done);
       const decided = items.filter(item => item.done).length;
       byId('fl-fit').textContent = `${cards.length}건 중 ${checked}건 확인`;
       byId('fl-spec').textContent = `${items.length}개 중 ${decided}개 정함`;
@@ -318,10 +318,12 @@
       if (way) root.dataset.way = way;
       else delete root.dataset.way;
       byId('fl-way').hidden = !!way;
-      byId('fl-line').textContent = hasRecord ?
-        iw.survey.line({ ...a, way }, saved.on.length).join(' · ') :
-        old ? '예전에 적은 답이 있어요. 사전 조사를 한 번 열면 안내서에 이어서 쓸 수 있어요' :
-          '우리 집 조건을 알려 주시면 안내서를 맞춰 드려요';
+      const line = hasRecord ? iw.survey.line({ ...a, way }, saved.on.length) :
+        [old ? '예전에 적은 답이 있어요. 사전 조사를 한 번 열면 안내서에 이어서 쓸 수 있어요' :
+          '우리 집 조건을 알려 주시면 안내서를 맞춰 드려요'];
+      // 예산과 비율이 함께 있으면 매매가를 알 수 있어 인쇄에서는 비율을 뺀다
+      byId('fl-line').replaceChildren(...line.map((text, i) =>
+        element('span', (i ? ' · ' : '') + text, text.startsWith('매매가') ? 'fl-ratio' : '')));
       byId('fl-edit').textContent = hasRecord ? '조건 수정' : old ? '이어서 답하기' : '사전 조사 시작하기';
       byId('fl-invite').hidden = hasRecord;
       byId('fl-pick').hidden = !hasRecord;

@@ -1222,6 +1222,8 @@ html.wb-dragging body,
 #s-paper{display:none}
 @page{size:A4 portrait;margin:12mm}
 @media print{
+ /* 브라우저 메뉴로 바로 찍어도 매매가를 되짚을 수 있는 값은 뺀다 */
+ body:not(:has(#s-with-price:checked)) :is(#s-foot,#money,#s-range,#s-first-rows tr[data-price]){display:none!important}
  body.s-print>*:not(#s-paper){display:none!important}
  body.s-print>#s-paper{display:block!important;font:10pt/1.4 sans-serif;word-break:keep-all;overflow-wrap:break-word}
  #s-paper table{font:inherit;width:100%;table-layout:fixed}
