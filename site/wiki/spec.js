@@ -63,8 +63,14 @@
     const {a, on} = saved;
     const styles = document.querySelector('.sp-styles');
     for (const fig of styles.querySelectorAll('figure')) {
-      fig.hidden = !a.style.includes(fig.dataset.style);
-      fig.style.order = a.style.indexOf(fig.dataset.style);
+      const key = fig.dataset.style;
+      fig.hidden = !a.style.includes(key);
+      fig.style.order = a.style.indexOf(key);
+      if (!fig.hidden && data.looks[key] && !fig.querySelector('small')) {
+        const look = document.createElement('small');
+        look.textContent = data.looks[key].join(', ');
+        fig.querySelector('figcaption').append(look);
+      }
     }
     const list = new Map(IW.survey.specs(a, on, data.items, data.fit, data.works).map(s => [s.key, s]));
     for (const item of items) {

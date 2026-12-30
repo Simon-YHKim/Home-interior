@@ -341,7 +341,7 @@ if(side&&topbar){
   if(!w)saved=null
  }
  function dock(){
-  const pinned=wide.matches&&!topbar.hasAttribute('data-home');
+  const pinned=wide.matches&&!topbar.matches('[data-home],[data-setup]');
   if(drawer.open)drawer.close();
   if(pinned)topbar.after(side);else drawer.append(side);
   triggers.forEach(a=>{

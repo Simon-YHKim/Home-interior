@@ -35,13 +35,44 @@
 
     const blank = '아직 정하지 않음';
     const tax = {capital: '양도세 경비 인정 가능', check: '인정 여부 확인 필요', repair: '단순 수선(경비 불인정)'};
-    const wishes = {style: '원하는 분위기', change: '구조 변경', parts: '바꾸고 싶은 자재와 부속', builtin: '빌트인 가전'};
+    const wishes = {style: labels.style, change: '구조 변경', parts: '바꾸고 싶은 자재와 부속', builtin: '빌트인 가전'};
     const line = values => values.filter(Boolean).join(', ');
     const label = (key, value) => {
       if (options[key] && own(options[key], value)) return options[key][value];
       return value === 'unsure' ? '잘 모르겠어요' : '';
     };
-    const describe = (a, k) => line([].concat(a[k]).map(v => label(k, v)));
+    const states = {want: '변경', done: '이미 되어 있음', keep: '유지'};
+    function structureText(a) {
+      return Object.entries(states).map(([state, title]) => {
+        const keys = Object.keys(survey.changes).filter(k => a.change[k] === state);
+        return keys.length ? title + ': ' + line(keys.map(k => survey.changes[k])) : '';
+      }).filter(Boolean).join(' / ');
+    }
+
+    function questions(a) {
+      const extend = '확장 허가와 단열 공사는 어디까지 포함됩니까?';
+      const wall = '벽과 기둥을 어디까지 남겨야 하나요?';
+      const ask = {
+        living: extend, room: extend, open: wall, door: wall,
+        wall: '구조를 바꾸기 전에 확인할 곳은 어디입니까?',
+        kitchen: '조리대와 수납장 높이를 어떻게 맞춥니까?',
+        bath: '배관과 방수층을 다시 손봐야 하나요?'
+      };
+      return survey.wanted(a).map(k => survey.changes[k] + ' · ' + ask[k]).join(' ');
+    }
+
+    function describe(a, k) {
+      if (k === 'change') return structureText(a);
+      if (k !== 'style' || a.style.includes('unsure')) return line([].concat(a[k]).map(v => label(k, v)));
+      const styles = [], materials = [];
+      for (const key of a.style) {
+        const style = data.styles[key];
+        if (style) styles.push(style.name + ' (' + line(style.look) + ')');
+        else materials.push(label(k, key));
+      }
+      if (materials.length) styles.push('색과 재질: ' + line(materials));
+      return styles.join(' / ');
+    }
     const budget = a => '예산 ' + (survey.won(a.budget) || blank) + ' · 예비비 ' + (survey.won(a.spare) || blank);
     const titleOf = (a, w) => w.kinds.length ? w.t + ' (' + (a.kind[w.k] || '종류 미정') + ')' : w.t;
 
@@ -52,7 +83,8 @@
 
     function pictures(a, guide) {
       $('scenes').replaceChildren();
-      for (const key of a.style) {
+      const ordered = a.style.filter(k => data.styles[k]).concat(a.style.filter(k => !data.styles[k]));
+      for (const key of ordered.slice(0, 6)) {
         // 고를 때 본 그림을 그대로 옮긴다
         const picture = document.querySelector('#style input[value="' + key + '"]')?.parentNode.querySelector('svg');
         if (!picture) continue;
@@ -61,7 +93,7 @@
         $('scenes').append(card);
       }
       if (!$('scenes').childElementCount) {
-        const link = el('a', '분위기 그림 고르기');
+        const link = el('a', '스타일 그림 고르기');
         link.href = '#style';
         $('scenes').append(link);
       }
@@ -173,6 +205,8 @@
       const advice = result.way ? '추천 방식 ' + options.way[result.way] + ' · ' + line(result.why.map(r => r.t)) :
         '일정과 현장 여건을 알려 주시면 방식을 추천해 드려요.';
       write('method', '고른 방식 ' + (options.way[a.way] || blank) + ' · ' + advice);
+      write('structure', '구조 변경 · ' + (structureText(a) || blank));
+      write('questions', questions(a));
       write('total', budget(a));
       const box = $('deduct-groups');
       box.replaceChildren();
@@ -293,7 +327,7 @@
         plan.size = {'10': 0, '20': 0, '30': 1, '40': 2, '50': 3}[a.size];
         swap('집 크기', before, sizes[plan.size][0]);
       }
-      if (a.expand === 'plan' && !plan.expand) {
+      if (survey.demolition(a) && !plan.expand) {
         plan.expand = true;
         changes.push('확장이나 벽 철거 넣기');
       }
@@ -404,7 +438,13 @@
 
       add('집', '준공 연월', builtDate(a), '현장에서 먼저 점검할 곳은 어디입니까?');
       for (const [key, name] of Object.entries(wishes)) {
-        add('희망 사항', name, describe(a, key), '어떻게 반영할 수 있나요?');
+        if (key === 'change') continue;
+        let question = '어떻게 반영할 수 있나요?';
+        if (key === 'style') {
+          question = a.style.includes('unsure') ? '어떤 스타일이 어울릴까요?' :
+            '고른 내용에 맞는 마감재 견본을 볼 수 있을까요?';
+        }
+        add('희망 사항', name, describe(a, key), question);
       }
       const verdict = {ok: '가능', check: '현장·도면 확인 필요', drop: '대체·포기'};
       // 지금 고른 내용과 관계없어진 판정은 뺀다
@@ -419,10 +459,7 @@
       }
       add('집', '층과 위치', line([names('floor'), names('spot')]),
         '층과 위치에 따라 따로 확인할 곳은 어디입니까?');
-      add('집', '발코니 확장', names('expand'),
-        {plan: '확장 허가와 단열 공사는 어디까지 포함됩니까?',
-          no: '발코니 쪽 벽의 단열과 결로는 어떻게 확인합니까?'}[a.expand] ||
-          '확장한 곳의 단열 상태는 어떻게 확인합니까?');
+      add('집', '구조 변경', structureText(a), questions(a));
       add('집', '사다리차', names('ladder'), '자재를 어떻게 들이고 폐기물을 어떻게 내보냅니까?');
       add('집', '불편하거나 낡은 곳', names('sick'), '현장에서 먼저 점검할 곳은 어디입니까?');
       add('집', '수리 여부', names('fixed'), '다시 쓰거나 보수할 수 있는 곳은 어디입니까?');
@@ -575,10 +612,14 @@
       if (printing) printing();
       const paper = el('div');
       paper.id = 's-paper';
+      const house = $('home');
+      const parent = house.parentNode;
+      if (!prefix) paper.append(house);
       paper.append(table);
       document.body.append(paper);
       document.body.classList.add('s-print');
       const clean = () => {
+        if (!prefix) parent.prepend(house);
         document.body.classList.remove('s-print');
         paper.remove();
         window.removeEventListener('afterprint', clean);
@@ -607,7 +648,7 @@
 
     $('export').onclick = () => {
       const {a, sum, on, seen} = start.get();
-      const saved = {v: 4, a, sum, on, seen};
+      const saved = {v: survey.VERSION, a, sum, on, seen};
       IW.save('iw-start.json', JSON.stringify(saved, null, 2), 'application/json');
     };
     $('import').onchange = async event => {
@@ -617,7 +658,6 @@
       let saved;
       try {
         const raw = JSON.parse(await file.text());
-        if (!object(raw) || ![1, 2, 3, 4].includes(raw.v)) throw new Error();
         saved = survey.upgrade(raw, null);
         if (!saved || !survey.valid(saved, data, new Date().getFullYear())) throw new Error();
       } catch {
