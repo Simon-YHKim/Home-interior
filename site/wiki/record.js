@@ -23,7 +23,7 @@
     if (!document.getElementById('record')) return;
     const {start, survey} = IW;
     const data = start.data;
-    const {tasks, spare, sizes, options, labels, last, groups, money} = data;
+    const {tasks, spare, sizes, options, labels, last, groups, money, fits, items} = data;
     const roomCounts = new Map();
     let pending = null;
     let undo = null;
@@ -33,9 +33,164 @@
 
     IW.brief = IW.brief || [];
 
+    const blank = '아직 정하지 않음';
+    const tax = {capital: '양도세 경비 인정 가능', check: '인정 여부 확인 필요', repair: '단순 수선(경비 불인정)'};
+    const wishes = {style: '원하는 분위기', change: '구조 변경', parts: '바꾸고 싶은 자재와 부속', builtin: '빌트인 가전'};
+    const line = values => values.filter(Boolean).join(', ');
+    const label = (key, value) => {
+      if (options[key] && own(options[key], value)) return options[key][value];
+      return value === 'unsure' ? '잘 모르겠어요' : '';
+    };
+    const describe = (a, k) => line([].concat(a[k]).map(v => label(k, v)));
+    const budget = a => '예산 ' + (survey.won(a.budget) || blank) + ' · 예비비 ' + (survey.won(a.spare) || blank);
+    const titleOf = (a, w) => w.kinds.length ? w.t + ' (' + (a.kind[w.k] || '종류 미정') + ')' : w.t;
+
+    function builtDate(a) {
+      const [month, day] = a.date.split('-');
+      return [a.built && a.built + '년', month && Number(month) + '월', day && Number(day) + '일'].filter(Boolean).join(' ');
+    }
+
+    function pictures(a, guide) {
+      $('scenes').replaceChildren();
+      for (const key of a.style) {
+        // 고를 때 본 그림을 그대로 옮긴다
+        const picture = document.querySelector('#style input[value="' + key + '"]')?.parentNode.querySelector('svg');
+        if (!picture) continue;
+        const card = el('div');
+        card.append(picture.cloneNode(true), label('style', key));
+        $('scenes').append(card);
+      }
+      if (!$('scenes').childElementCount) {
+        const link = el('a', '분위기 그림 고르기');
+        link.href = '#style';
+        $('scenes').append(link);
+      }
+      $('range').hidden = !guide;
+      if (!guide) return;
+      const scale = $('scale');
+      const max = Math.max(10, guide.pct);
+      scale.firstChild.style.marginLeft = scale.firstChild.style.width = 500 / max + '%';
+      scale.lastChild.hidden = guide.pct === null;
+      scale.lastChild.style.left = guide.pct / max * 100 + '%';
+      write('first-ratio', guide.pct === null ? '예산 ' + blank : '우리 예산은 매매가의 ' + guide.pct + '%');
+    }
+
+    function consultation(a, rows) {
+      const guide = survey.guide(a);
+      pictures(a, guide);
+      const body = $('first-rows');
+      body.replaceChildren();
+      function add(name, value, step) {
+        const tr = body.insertRow();
+        const th = el('th', name);
+        th.scope = 'row';
+        tr.append(th);
+        const cell = tr.insertCell();
+        cell.textContent = value;
+        if (!value || value.includes(blank)) {
+          const link = el('a', value ? '보완하기' : blank);
+          link.href = '#' + step;
+          link.setAttribute('aria-label', name + ' ' + link.textContent);
+          if (value) cell.append(' ');
+          cell.append(link);
+        }
+        return tr;
+      }
+      const home = line([describe(a, 'type'), describe(a, 'plan')]);
+      const built = builtDate(a);
+      add('집 형태·준공', home || built ? (home || blank) + ' · 준공 ' + (built || blank) : '', 'home');
+      add('평수', a.area ? a.area + '평' : describe(a, 'size'), 'size');
+      add('예산과 예비비', a.budget === null && a.spare === null ? '' : budget(a), 'money');
+      const range = guide && survey.won(a.price) + ' · 5% ' + survey.won(guide.part) + ' ~ 10% ' +
+        survey.won(guide.whole) + ' · 우리 예산 ' + (guide.pct === null ? blank : guide.pct + '%');
+      add('매매가 기준', range || '', 'money').dataset.price = '';
+      for (const [key, name] of Object.entries(wishes)) {
+        add(name, describe(a, key), key === 'builtin' ? 'parts' : key);
+      }
+      const recommended = rows.filter(w => w.grade === 'must').concat(rows.filter(w => w.grade === 'good' && w.hit));
+      const more = recommended.length - 8;
+      add('추천 공사', line(recommended.slice(0, 8).map(w => w.t)) + (more > 0 ? ' 외 ' + more + '개' : ''), 'pick');
+      add('먼저 확인할 것', line(survey.warn(a, rows).map(w => w.t)) || '현재 조건에서 별도 주의 없음', 'money');
+    }
+
+    // 계산한 비율과 구간 금액으로도 매매가를 알 수 있어 행 전체를 제외한다.
+    function firstTable() {
+      const table = el('table');
+      table.append(el('caption', document.getElementById('h-first').textContent));
+      const body = table.createTBody();
+      for (const row of $('first-rows').rows) {
+        if (row.hasAttribute('data-price') && !$('with-price').checked) continue;
+        const tr = body.insertRow();
+        tr.append(el('th', row.cells[0].textContent));
+        tr.insertCell().textContent = row.cells[1].firstChild.textContent;
+      }
+      const foot = body.insertRow();
+      foot.append(el('th', '참고'));
+      foot.insertCell().textContent = $('caution').textContent +
+        ($('with-price').checked && !$('range').hidden ? ' ' + $('rough').textContent : '');
+      return table;
+    }
+
+    function confirmed(a, rows, selected) {
+      const chosen = new Map(selected.map(w => [w.k, w]));
+      function item(w) {
+        const li = el('li');
+        li.dataset.work = w.k;
+        li.append(el('b', titleOf(a, w)));
+        if (w.tax !== 'check') {
+          const badge = el('span', tax[w.tax]);
+          badge.className = 'st-tag';
+          li.append(' ', badge);
+        }
+        const c = w.cost;
+        if (c) {
+          const source = el('a', c.src);
+          source.href = c.url;
+          source.target = '_blank';
+          source.rel = 'noopener noreferrer';
+          li.append(' ' + c.low.toLocaleString('ko-KR') + '~' + c.high.toLocaleString('ko-KR') +
+            c.unit + ' · ' + c.base + ' · 기준일 ' + c.date + ' ', source);
+        }
+        const children = survey.bundle(rows, w.k).filter(k => chosen.has(k));
+        if (children.length) {
+          const ul = el('ul');
+          ul.append(...children.map(k => item(chosen.get(k))));
+          li.append(ul);
+        }
+        return li;
+      }
+      write('count', '고른 공사 ' + selected.length + '개');
+      const list = $('list');
+      list.replaceChildren();
+      for (const [key, name] of Object.entries(groups)) {
+        const top = selected.filter(w => w.group === key && !chosen.has(w.within));
+        if (!top.length) continue;
+        const ul = el('ul');
+        ul.append(...top.map(item));
+        list.append(el('h4', name), ul);
+      }
+      const result = survey.way(a, rows);
+      const advice = result.way ? '추천 방식 ' + options.way[result.way] + ' · ' + line(result.why.map(r => r.t)) :
+        '일정과 현장 여건을 알려 주시면 방식을 추천해 드려요.';
+      write('method', '고른 방식 ' + (options.way[a.way] || blank) + ' · ' + advice);
+      write('total', budget(a));
+      const box = $('deduct-groups');
+      box.replaceChildren();
+      for (const [key, name] of Object.entries(tax)) {
+        const works = selected.filter(w => w.tax === key);
+        const group = el('p');
+        group.dataset.tax = key;
+        group.append(el('b', name + ' ' + works.length + '개'));
+        if (works.length) group.append(el('br'), line(works.map(w => w.t)));
+        box.append(group);
+      }
+    }
+
     function paint() {
       const {a, rows} = start.get();
       const selected = rows.filter(w => survey.picked(a, w));
+      consultation(a, rows);
+      confirmed(a, rows, selected);
       const house = $('home');
       for (const pin of house.querySelectorAll('.pin')) {
         const room = pin.dataset.room;
@@ -54,7 +209,7 @@
         roomCounts.set(room, n);
       }
       const whole = selected.filter(w => !w.rooms.length).length;
-      const note = selected.length ? '색이 든 방에 고른 공사가 있습니다.' : '고른 공사가 없습니다.';
+      const note = selected.length ? '색으로 표시한 방에 고른 공사가 있습니다.' : '고른 공사가 없습니다.';
       write('home-note', note + (whole ? ` 집 전체 공사는 ${whole}개입니다.` : ''));
     }
 
@@ -193,14 +348,16 @@
       $('plan').focus();
     };
 
-    function clearCopy() {
+    function clearCopy(prefix = '') {
       briefVersion++;
-      write('copy-status', '');
-      $('plain').hidden = true;
-      $('plain').value = '';
+      write(prefix + 'copy-status', '');
+      $(prefix + 'plain').hidden = true;
+      $(prefix + 'plain').value = '';
     }
 
     function resetShare() {
+      clearCopy('first-');
+      $('with-price').checked = false;
       $('with-budget').checked = false;
       $('with-family').checked = false;
       $('brief').hidden = true;
@@ -213,9 +370,8 @@
 
     function summary() {
       clearCopy();
-      const {a, rows: works} = start.get();
+      const {a, rows: works, on} = start.get();
       const rows = [];
-      const line = values => values.filter(Boolean).join(', ');
       const names = (k, values = a[k]) => {
         const list = Array.isArray(values) ? values : [values];
         return line(list.filter(Boolean).map(v => options[k][v]));
@@ -246,14 +402,19 @@
       add('집', a.area === null ? '집 크기' : '공급면적', area,
         '견적을 낼 때 어느 면적을 기준으로 합니까?');
 
-      const built = [];
-      if (a.built !== null) built.push(a.built + '년');
-      if (a.date) {
-        const [month, day] = a.date.split('-');
-        built.push(Number(month) + '월');
-        if (day) built.push(Number(day) + '일');
+      add('집', '준공 연월', builtDate(a), '현장에서 먼저 점검할 곳은 어디입니까?');
+      for (const [key, name] of Object.entries(wishes)) {
+        add('희망 사항', name, describe(a, key), '어떻게 반영할 수 있나요?');
       }
-      add('집', '준공 연월', built.join(' '), '현장에서 먼저 점검할 곳은 어디입니까?');
+      const verdict = {ok: '가능', check: '현장·도면 확인 필요', drop: '대체·포기'};
+      // 지금 고른 내용과 관계없어진 판정은 뺀다
+      for (const {key} of survey.checks(a, on, works)) {
+        if (own(a.fit, key)) add('가능 여부', fits[key], verdict[a.fit[key]], '어떤 조건을 다시 확인해야 하나요?');
+      }
+      for (const [key, item] of Object.entries(a.spec)) {
+        if (own(items, key)) add('자재 확정', items[key], line([item.pick, item.memo, item.done ? '확정' : '미확정']),
+          '규격과 수량을 확인해 주시겠어요?');
+      }
       add('집', '층과 위치', line([names('floor'), names('spot')]),
         '층과 위치에 따라 따로 확인할 곳은 어디입니까?');
       add('집', '발코니 확장', names('expand'),
@@ -281,9 +442,7 @@
       for (const w of works) {
         if (!survey.picked(a, w)) continue;
         if (!included.has(w.group)) included.set(w.group, []);
-        const kind = a.kind[w.k];
-        const title = kind && w.kinds.includes(kind) ? `${w.t} (${kind})` : w.t;
-        included.get(w.group).push(title);
+        included.get(w.group).push(titleOf(a, w));
       }
       for (const [key, title] of Object.entries(groups)) {
         if (!included.has(key)) continue;
@@ -292,6 +451,7 @@
       add('공사 범위', '공사 방식', names('way'), '업체와 집주인이 각각 맡을 일은 무엇입니까?');
 
       if ($('with-budget').checked) {
+        add('예산', '매매가', survey.won(a.price), '예산 안에서 우선할 공사는 무엇인가요?');
         if (a.budget !== null) {
           add('예산', '희망 예산', survey.won(a.budget),
             '자재비와 인건비, 추가 비용을 나누어 받을 수 있습니까?');
@@ -301,7 +461,7 @@
         }
         const items = Object.keys(money).filter(k => own(a.money, k) && a.money[k] !== null)
           .map(k => money[k] + ' ' + survey.won(a.money[k]));
-        add('예산', '구성별 예산', line(items), '항목별로 견적을 나누어 받을 수 있습니까?');
+        add('예산', '항목별 예산', line(items), '항목별로 견적을 나누어 받을 수 있습니까?');
       }
 
       let missed = false;
@@ -357,29 +517,37 @@
       };
     }
 
-    $('copy').onclick = async () => {
-      if ($('brief').hidden) return;
-      clearCopy();
+    $('with-price').onchange = () => clearCopy('first-');
+    $('first-copy').onclick = () => {
+      const table = firstTable();
+      const text = Array.from(table.rows, row => Array.from(row.cells, c => c.textContent).join('\t')).join('\n');
+      copyTable(table, table.caption.textContent + '\n' + text, 'first-');
+    };
+    $('copy').onclick = () => {
+      if (!$('brief').hidden) copyTable($('text').querySelector('table'), briefText);
+    };
+
+    async function copyTable(table, text, prefix = '') {
+      clearCopy(prefix);
       const version = briefVersion;
-      const text = briefText;
-      const html = $('text').querySelector('table').outerHTML;
+      const html = table.outerHTML;
       try {
         const item = new ClipboardItem({
           'text/html': new Blob([html], {type: 'text/html'}),
           'text/plain': new Blob([text], {type: 'text/plain'})
         });
         await navigator.clipboard.write([item]);
-        if (version === briefVersion) write('copy-status', '요약표를 복사했습니다.');
+        if (version === briefVersion) write(prefix + 'copy-status', '요약표를 복사했습니다.');
         return;
       } catch {}
       if (version !== briefVersion) return;
       try {
         await navigator.clipboard.writeText(text);
-        if (version === briefVersion) write('copy-status', '칸을 탭으로 나누어 복사했습니다.');
+        if (version === briefVersion) write(prefix + 'copy-status', '표 모양 그대로 복사했습니다. 표 계산 프로그램에 바로 붙여 넣을 수 있습니다.');
         return;
       } catch {}
       if (version !== briefVersion) return;
-      const plain = $('plain');
+      const plain = $(prefix + 'plain');
       plain.value = text;
       plain.hidden = false;
       plain.focus();
@@ -388,20 +556,24 @@
         if (document.execCommand('copy')) {
           plain.hidden = true;
           plain.value = '';
-          $('copy').focus();
-          write('copy-status', '칸을 탭으로 나누어 복사했습니다.');
+          $(prefix + 'copy').focus({preventScroll: true});
+          write(prefix + 'copy-status', '표 모양 그대로 복사했습니다. 표 계산 프로그램에 바로 붙여 넣을 수 있습니다.');
           return;
         }
       } catch {}
-      write('copy-status', '자동으로 복사하지 못했습니다. 아래에 선택해 둔 글을 직접 복사해 주세요.');
+      write(prefix + 'copy-status', '자동으로 복사하지 못했습니다. 아래에 선택해 둔 글을 직접 복사해 주세요.');
+    }
+
+    $('first-print').onclick = () => printTable(firstTable(), 'first-');
+    $('print').onclick = () => {
+      if (!$('brief').hidden) printTable($('text').querySelector('table').cloneNode(true));
     };
 
-    $('print').onclick = () => {
-      if ($('brief').hidden) return;
+    function printTable(table, prefix = '') {
       if (printing) printing();
       const paper = el('div');
       paper.id = 's-paper';
-      paper.append($('text').querySelector('table').cloneNode(true));
+      paper.append(table);
       document.body.append(paper);
       document.body.classList.add('s-print');
       const clean = () => {
@@ -415,9 +587,9 @@
       try { window.print(); }
       catch {
         clean();
-        write('copy-status', '인쇄 창을 열지 못했습니다. 브라우저의 인쇄 설정을 확인해 주세요.');
+        write(prefix + 'copy-status', '인쇄 창을 열지 못했습니다. 브라우저의 인쇄 설정을 확인해 주세요.');
       }
-    };
+    }
 
     function replace(a, seen, message, remember = true) {
       const current = start.get();
@@ -433,7 +605,7 @@
 
     $('export').onclick = () => {
       const {a, sum, on, seen} = start.get();
-      const saved = {v: 3, a, sum, on, seen};
+      const saved = {v: 4, a, sum, on, seen};
       IW.save('iw-start.json', JSON.stringify(saved, null, 2), 'application/json');
     };
     $('import').onchange = async event => {
@@ -443,7 +615,7 @@
       let saved;
       try {
         const raw = JSON.parse(await file.text());
-        if (!object(raw) || ![1, 2, 3].includes(raw.v)) throw new Error();
+        if (!object(raw) || ![1, 2, 3, 4].includes(raw.v)) throw new Error();
         saved = survey.upgrade(raw, null);
         if (!saved || !survey.valid(saved, data, new Date().getFullYear())) throw new Error();
       } catch {

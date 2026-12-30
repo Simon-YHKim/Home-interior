@@ -82,7 +82,7 @@ if(articles.length){
       note.remove();
       return;
     }
-    if (!saved || saved.v !== 3 || !Array.isArray(saved.on) ||
+    if (!saved || ![3, 4].includes(saved.v) || !Array.isArray(saved.on) ||
         !saved.on.every(key => typeof key === 'string' && key.trim())) {
       note.remove();
       return;

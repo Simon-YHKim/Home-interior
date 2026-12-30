@@ -51,7 +51,7 @@
       if (count === null) unknown = true;
       else if (count > 0) parts.push(`${label} ${count}${unit}`);
     }
-    const versions = key === 'iw-start' ? [2, 3] : [1];
+    const versions = key === 'iw-start' ? [2, 3, 4] : [1];
     if (own(value, 'v') && !versions.includes(value.v)) return '적은 것이 있습니다.';
     switch (key) {
       case 'iw-start': {
@@ -61,7 +61,7 @@
           if (!Array.isArray(a.family) || !a.family.every(object)) return null;
           add(a.family.length, '식구', '명');
         }
-        if (value.v === 3) {
+        if ([3, 4].includes(value.v)) {
           if (!Array.isArray(value.on) || !value.on.every(k => typeof k === 'string' && k.trim())) return null;
           parts.push(`선택 공사 ${value.on.length}개`);
         } else if (own(a, 'pick')) {
@@ -101,7 +101,7 @@
     return unknown ? '적은 것이 있습니다.' : '';
   }
 
-  // 같은 기록도 뒤의 걸음에서 다시 참고할 수 있다.
+  // 같은 기록도 뒤의 단계에서 다시 참고할 수 있다.
   const sources = [
     ['iw-start', 'iw-gear'],
     ['iw-start'],
@@ -152,7 +152,11 @@
     const catalog = page ? JSON.parse(byId('fl-data').textContent) : null;
     const items = page ? [...page.querySelectorAll('[data-flow-item]')] : [];
     const exchanges = items.map(item => JSON.parse(item.dataset.exchanges));
+    const trade = page && page.querySelector('.fl-trade');
     let shownStep = 0;
+    let shownWay = '';
+    let hovered = null;
+    let focused = null;
 
     function element(tag, text, className) {
       const el = document.createElement(tag);
@@ -169,15 +173,27 @@
     }
 
     function drawExchange(n) {
-      if (!page || n === shownStep || !numbers.includes(n)) return;
+      const way = document.documentElement.dataset.way;
+      if (shownStep === n && shownWay === way) return;
       shownStep = n;
-      byId('fl-trade-title').textContent = items[n - 1].querySelector('h2').textContent.trim();
+      shownWay = way;
+      const item = items[n - 1];
+      const name = item.querySelector('h2').textContent;
+      const [turn, self] = JSON.parse(item.dataset.brief);
+      trade.querySelector('summary').textContent = way === 'self' ? self :
+        way === 'turn' ? turn : `업체나 기술자와 ${exchanges[n - 1][0]} 확인`;
+      byId('fl-trade-title').textContent = name;
       page.querySelectorAll('[data-exchange]').forEach(el => {
         el.textContent = exchanges[n - 1][Number(el.dataset.exchange)];
       });
     }
 
     function visibleStep() {
+      const active = hovered || focused;
+      if (active && active.getBoundingClientRect().bottom > 76 && active.getBoundingClientRect().top < innerHeight) {
+        drawExchange(Number(active.dataset.flowItem));
+        return;
+      }
       const edge = window.innerHeight * 0.4;
       let n = 0;
       for (const item of items) {
@@ -186,6 +202,14 @@
       }
       const result = progress(state);
       drawExchange(n || (result ? result.next || 8 : 1));
+    }
+
+    function highlight() {
+      const active = hovered || focused;
+      page.querySelectorAll('[data-flow-step]').forEach(el => {
+        el.classList.toggle('fl-highlight', !!active && el.dataset.flowStep === active.dataset.flowItem);
+      });
+      visibleStep();
     }
 
     function drawWorks(container, rows, kinds) {
@@ -268,10 +292,25 @@
       budget.hidden = !list.childElementCount;
     }
 
+    function drawPending(saved) {
+      byId('fl-pending').hidden = !saved;
+      if (!saved) return;
+      const {a, on} = saved;
+      const cards = iw.survey.checks(a, on, catalog.works);
+      const checked = cards.filter(({key}) => ['ok', 'drop'].includes(a.fit[key])).length;
+      const items = iw.survey.specs(a, on, catalog.items, catalog.fit, catalog.works)
+        .map(item => ({...item, done: !item.check && !!a.spec[item.key]?.done}))
+        .filter(item => !item.drop || item.done);
+      const decided = items.filter(item => item.done).length;
+      byId('fl-fit').textContent = `${cards.length}건 중 ${checked}건 확인`;
+      byId('fl-spec').textContent = `${items.length}개 중 ${decided}개 정함`;
+    }
+
     function drawConditions(saved) {
-      const hasRecord = !!saved && saved.v === 3 && object(saved.a) && Array.isArray(saved.on);
+      const hasRecord = !!saved && [3, 4].includes(saved.v) && object(saved.a) && Array.isArray(saved.on);
       const old = !!saved && [1, 2].includes(saved.v);  // 사전 조사를 열면 새 형식으로 바뀐다
       const a = hasRecord ? saved.a : null;
+      drawPending(a && saved.v === 4 ? saved : null);
       const current = iw.way.get();
       const way = ['turn', 'self'].includes(current) ? current :
         (a && ['turn', 'self'].includes(a.way) ? a.way : '');
@@ -330,7 +369,7 @@
 
     function render() {
       const result = progress(state);
-      const count = result ? `${result.count}걸음을 마쳤습니다. 전체 8걸음입니다.` : '완료 기록을 확인할 수 없습니다.';
+      const count = result ? `진행률 ${result.count} / 8 완료` : '완료 기록을 확인할 수 없습니다.';
       document.querySelectorAll('[data-flow-step]').forEach(el => {
         el.classList.toggle('fl-complete', !!result && result.done.includes(Number(el.dataset.flowStep)));
       });
@@ -346,7 +385,7 @@
         const first = [...byId(`flow-${n}`).querySelectorAll('.fl-links a')].find(a => a.getClientRects().length) ||
           byId(`flow-${n}`).querySelector('.fl-links a');
         resume.setAttribute('href', first.getAttribute('href'));
-        resume.querySelector('b').textContent = `${n} ${first.textContent}`;
+        resume.querySelector('b').textContent = first.textContent;
       }
       for (const button of buttons) {
         const n = Number(button.dataset.flowDone);
@@ -368,7 +407,7 @@
         page.querySelector(`[data-flow-state="${n}"]`).textContent = result ? (completed ? '완료' : '미완료') : '확인 불가';
       }
       const doneNames = result ? result.done.map(n => byId(`flow-${n}`).querySelector('h2').textContent.trim()) : [];
-      byId('fl-house-desc').textContent = doneNames.length ? `색이 든 걸음은 ${doneNames.join(', ')}입니다.` : count;
+      byId('fl-house-desc').textContent = doneNames.length ? `완료한 단계는 ${doneNames.join(', ')}입니다.` : count;
       visibleStep();
     }
 
@@ -435,7 +474,7 @@
     }
 
     function download() {
-      const lines = ['한 걸음씩', byId('fl-count').textContent, ''];
+      const lines = ['내 공사 로드맵', byId('fl-count').textContent, ''];
       for (const n of numbers) {
         const item = byId(`flow-${n}`);
         const status = page.querySelector(`[data-flow-state="${n}"]`).textContent;
@@ -443,7 +482,7 @@
           item.querySelector('p').textContent, item.querySelector('[data-flow-record]').textContent, '');
       }
       try {
-        if (typeof iw.save !== 'function' || iw.save('한 걸음씩 진행표.txt', lines.join('\r\n'), 'text/plain;charset=utf-8') === false) {
+        if (typeof iw.save !== 'function' || iw.save('내 공사 로드맵 진행표.txt', lines.join('\r\n'), 'text/plain;charset=utf-8') === false) {
           throw new Error('download');
         }
         saving = '';
@@ -454,6 +493,9 @@
     }
 
     if (page) {
+      const wide = window.matchMedia('(min-width:56.25em)');
+      trade.open = wide.matches;
+      wide.addEventListener('change', () => { trade.open = wide.matches; });
       buttons.forEach(button => button.addEventListener('click', () => mark(button)));
       page.querySelector('.fl-actions').hidden = false;
       byId('fl-save').addEventListener('click', download);
@@ -461,16 +503,24 @@
       page.querySelectorAll('[data-set-way]').forEach(button => {
         button.addEventListener('click', () => {
           iw.way.set(button.dataset.setWay);
-          byId('fl-edit').focus();
+          byId('fl-edit').focus({ preventScroll: true });
         });
       });
       document.addEventListener('iw-way', refresh);
+      document.addEventListener('iw-start', refresh);
       window.addEventListener('beforeprint', refresh);
       window.addEventListener('scroll', visibleStep, { passive: true });
       window.addEventListener('resize', visibleStep);
-      page.addEventListener('focusin', event => {
-        const item = event.target.closest('[data-flow-item]');
-        if (item) drawExchange(Number(item.dataset.flowItem));
+      items.forEach(item => {
+        item.addEventListener('mouseenter', () => { hovered = item; highlight(); });
+        item.addEventListener('mouseleave', () => { hovered = null; highlight(); });
+        item.addEventListener('focusin', () => { focused = item; hovered = null; highlight(); });
+        // 안내 그림으로 초점이 갈 때는 보던 단계를 그대로 둔다
+        item.addEventListener('focusout', event => {
+          if (event.relatedTarget?.closest('.fl-trade')) return;
+          focused = null;
+          highlight();
+        });
       });
     }
     window.addEventListener('storage', event => {
