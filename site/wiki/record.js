@@ -23,7 +23,7 @@
     if (!document.getElementById('record')) return;
     const {start, survey} = IW;
     const data = start.data;
-    const {tasks, spare, sizes, options, labels, last, groups, money, fits, items} = data;
+    const {tasks, spare, sizes, options, labels, last, groups, money, fits, items, links} = data;
     const roomCounts = new Map();
     let pending = null;
     let undo = null;
@@ -411,8 +411,10 @@
       for (const {key} of survey.checks(a, on, works)) {
         if (own(a.fit, key)) add('가능 여부', fits[key], verdict[a.fit[key]], '어떤 조건을 다시 확인해야 하나요?');
       }
-      for (const [key, item] of Object.entries(a.spec)) {
-        if (own(items, key)) add('자재 확정', items[key], line([item.pick, item.memo, item.done ? '확정' : '미확정']),
+      for (const {key, check} of survey.specs(a, on, items, links, works)) {
+        if (!own(a.spec, key)) continue;
+        const item = a.spec[key];
+        add('자재 확정', items[key].t, line([item.pick, item.memo, item.done && !check ? '확정' : '미확정']),
           '규격과 수량을 확인해 주시겠어요?');
       }
       add('집', '층과 위치', line([names('floor'), names('spot')]),

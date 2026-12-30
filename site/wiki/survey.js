@@ -530,16 +530,18 @@
     const add = (key, reason, step = 'pick') => items.push({key, reason, step});
 
     // 앞에서부터 여섯 장만 펼친다. 허가·안전 → 물과 결로 → 치수와 시공 → 예산.
-    if (change('open') || change('extend') || change('kitchen')) {
-      const why = change('open') ? '벽 트기를' : change('extend') ? '발코니 확장을' : '주방 동선 변경을';
-      add('wall', why + ' 골라서 나왔어요', 'change');
+    // 확장은 구조 변경, 우리 집 답, 진행할 공사 어디에서 골라도 벽과 허가를 확인한다.
+    const extend = change('extend') ? 'change' : a.expand === 'plan' ? 'place' : has('extend') ? 'pick' : '';
+    if (change('open') || extend || change('kitchen')) {
+      const why = change('open') ? '벽 트기를' : extend ? '발코니 확장을' : '주방 동선 변경을';
+      add('wall', why + ' 골라서 나왔어요', change('open') ? 'change' : extend || 'change');
     }
-    if (change('extend')) add('permit', '발코니 확장을 골라서 나왔어요', 'change');
+    if (extend) add('permit', '발코니 확장을 골라서 나왔어요', extend);
     if (a.built !== null && year - a.built >= 20 && bath) {
       add('pipe', '준공한 지 20년 이상이고 욕실 공사를 골랐어요');
     }
-    if (damp && (change('extend') || a.expand === 'plan' || a.parts.includes('paper') ||
-        has('extend', 'extension', 'paper', 'paint', 'wallpaint'))) {
+    if (damp && (extend || a.parts.includes('paper') ||
+        has('extension', 'paper', 'paint', 'wallpaint'))) {
       add('dew', (a.sick.includes('dew') ? '결로' : '곰팡이') + '가 있는 벽을 마감하기 전에 확인해요', 'sick');
     }
     if (has('ceiling', 'aircon', 'curtainbox', 'fan')) add('drop', '천장이나 에어컨 공사를 골랐어요');
